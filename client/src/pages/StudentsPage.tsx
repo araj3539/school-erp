@@ -74,7 +74,7 @@ export default function StudentsPage() {
     defaultValues: newFormValues(),
   });
 
-  const { students, pagination, isLoading, isError, refetch, createStudent, updateStudent, deleteStudent, isCreating, isUpdating } = useStudents({ limit: 20, search, status: statusFilter || undefined });
+  const { students, statusCounts, pagination, isLoading, isError, refetch, createStudent, updateStudent, deleteStudent, isCreating, isUpdating } = useStudents({ page, limit: 20, search, status: statusFilter || undefined });
   const totalPages = pagination?.totalPages || 1;
   const total = pagination?.total || 0;
 
@@ -222,7 +222,7 @@ export default function StudentsPage() {
           {[["Active", "text-emerald-600", "bg-emerald-50"], ["Left", "text-rose-600", "bg-rose-50"], ["Graduated", "text-blue-600", "bg-blue-50"], ["Transferred", "text-amber-600", "bg-amber-50"]].map(([label], i) => (
             <PremiumCard key={i} className="p-5">
               <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">{label}</p>
-              <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : students.filter(s => s.status === label.toLowerCase()).length}</p>
+              <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : statusCounts?.[label.toLowerCase()] ?? 0}</p>
             </PremiumCard>
           ))}
         </div>

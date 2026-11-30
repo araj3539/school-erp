@@ -1,5 +1,5 @@
 import { localCalendarDate } from "../utils";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -19,6 +19,7 @@ type TeacherForm = CreateTeacher;
 type TeacherRecord = TeacherForm & { _id: string };
 type TeacherResponse = {
   data: TeacherRecord[];
+  statusCounts: Record<string, number>;
   pagination: { page: number; totalPages: number; total: number };
 };
 
@@ -156,15 +157,7 @@ export default function TeachersPage() {
     else createMutation.mutate(formData);
   };
 
-  const counts = useMemo(() => {
-    const items = data?.data || [];
-    return {
-      visible: items.length,
-      active: items.filter((teacher) => teacher.status === "active").length,
-      onLeave: items.filter((teacher) => teacher.status === "on_leave").length,
-      inactive: items.filter((teacher) => teacher.status === "inactive").length,
-    };
-  }, [data]);
+
 
   const columns = [
     {
@@ -210,10 +203,10 @@ export default function TeachersPage() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Visible</p><p className="mt-1 text-2xl font-semibold text-slate-950">{counts.visible}</p><p className="text-xs text-slate-500">Current page</p></div><Users className="h-5 w-5 text-slate-400" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Active</p><p className="mt-1 text-2xl font-semibold text-slate-950">{counts.active}</p><p className="text-xs text-slate-500">Current page</p></div><UserCheck className="h-5 w-5 text-slate-400" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">On leave</p><p className="mt-1 text-2xl font-semibold text-slate-950">{counts.onLeave}</p><p className="text-xs text-slate-500">Current page</p></div><Clock3 className="h-5 w-5 text-slate-400" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Inactive</p><p className="mt-1 text-2xl font-semibold text-slate-950">{counts.inactive}</p><p className="text-xs text-slate-500">Current page</p></div><UserX className="h-5 w-5 text-slate-400" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total</p><p className="mt-1 text-2xl font-semibold text-slate-950">{data?.pagination.total ?? 0}</p><p className="text-xs text-slate-500">All matching teachers</p></div><Users className="h-5 w-5 text-slate-400" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Active</p><p className="mt-1 text-2xl font-semibold text-slate-950">{data?.statusCounts?.active ?? 0}</p><p className="text-xs text-slate-500">All matching teachers</p></div><UserCheck className="h-5 w-5 text-slate-400" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">On leave</p><p className="mt-1 text-2xl font-semibold text-slate-950">{data?.statusCounts?.on_leave ?? 0}</p><p className="text-xs text-slate-500">All matching teachers</p></div><Clock3 className="h-5 w-5 text-slate-400" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Inactive</p><p className="mt-1 text-2xl font-semibold text-slate-950">{data?.statusCounts?.inactive ?? 0}</p><p className="text-xs text-slate-500">All matching teachers</p></div><UserX className="h-5 w-5 text-slate-400" /></CardContent></Card>
       </div>
 
       <Card>

@@ -27,12 +27,14 @@ export async function getTeachers(req: Request, res: Response, next: NextFunctio
     if (sortBy) sort[sortBy] = sortOrder === "asc" ? 1 : -1;
     else sort.createdAt = -1;
     const skip = (page - 1) * limit;
-    const [teachers, total] = await Promise.all([
-      Teacher.find(dbQuery).populate("subjects classTeacherOf").sort(sort).skip(skip).limit(limit).lean(),
-      Teacher.countDocuments(dbQuery)
+    const [teachers, groups] = await Promise.all([
+      Teacher.find(dbQuery).populate("subjects classTeacherOf").sort({ ...sort, _id: sort._id ?? 1 }).skip(skip).limit(limit).lean(),
+      Teacher.aggregate([{ $match: Teacher.find(dbQuery).cast(Teacher) }, { $group: { _id: "$status", count: { $sum: 1 } } }])
     ]);
+    const statusCounts = Object.fromEntries(groups.map(group => [group._id, group.count]));
+    const total = groups.reduce((sum, group) => sum + group.count, 0);
     res.json({
-      data: teachers,
+      data: teachers, statusCounts,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
     });
   } catch (error) {

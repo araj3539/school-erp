@@ -23,7 +23,7 @@ export default function FeesPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedFeeId, setSelectedFeeId] = useState<string | null>(null);
 
-  const { fees, pagination, isLoading, isError, refetch } = useFees({ page, limit: 20, search, status: statusFilter || undefined });
+  const { fees, summary, pagination, isLoading, isError, refetch } = useFees({ page, limit: 20, search, status: statusFilter || undefined });
   const totalPages = pagination?.totalPages || 1;
 
   const feeRows = fees as unknown as FeeRecord[];
@@ -66,28 +66,28 @@ export default function FeesPage() {
               <WalletCards className="h-12 w-12 text-amber-500" aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">Total Due</p>
-            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : formatCurrency(feeRows.reduce((sum, f) => sum + f.totalDue, 0))}</p>
+            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : formatCurrency(summary?.totalDue ?? 0)}</p>
           </PremiumCard>
           <PremiumCard gradient className="p-5 group relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <DollarSign className="h-12 w-12 text-emerald-500" aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">Total Collected</p>
-            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : formatCurrency(feeRows.reduce((sum, f) => sum + f.paidAmount, 0))}</p>
+            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : formatCurrency(summary?.paidAmount ?? 0)}</p>
           </PremiumCard>
           <PremiumCard gradient className="p-5 group relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <ReceiptText className="h-12 w-12 text-rose-500" aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">Outstanding</p>
-            <p className="text-2xl font-black text-rose-600">{isLoading ? "—" : formatCurrency(feeRows.reduce((sum, f) => sum + f.balance, 0))}</p>
+            <p className="text-2xl font-black text-rose-600">{isLoading ? "—" : formatCurrency(summary?.balance ?? 0)}</p>
           </PremiumCard>
           <PremiumCard gradient className="p-5 group relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <FileText className="h-12 w-12 text-slate-500" aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">Overdue</p>
-            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : feeRows.filter(f => f.status === "overdue").length}</p>
+            <p className="text-2xl font-black text-slate-900">{isLoading ? "—" : summary?.overdue ?? 0}</p>
           </PremiumCard>
         </div>
 

@@ -22,7 +22,7 @@ export interface FeeQueryParams extends ListParams {
 export const feesService = {
   async list(params?: FeeQueryParams) {
     const queryString = buildQueryParams(params as Record<string, string | number | boolean | undefined> ?? {});
-    const response = await api.get<PaginatedResponse<Fee>>(`/fees?${queryString}`);
+    const response = await api.get<PaginatedResponse<Fee> & { summary: { totalDue: number; paidAmount: number; balance: number; overdue: number } }>(`/fees?${queryString}`);
     return response.data;
   },
 

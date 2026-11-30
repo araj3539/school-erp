@@ -58,6 +58,7 @@ export function useStudents(params?: StudentQueryParams) {
   return {
     students: data as Student[],
     pagination,
+    statusCounts: query.data?.statusCounts,
     isLoading: query.isLoading,
     isError: query.isError,
     refetch: query.refetch,

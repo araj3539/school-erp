@@ -16,6 +16,7 @@ export function useFees(params?: FeeQueryParams) {
   return {
     fees: data as Fee[],
     pagination,
+    summary: query.data?.summary,
     isLoading: query.isLoading,
     isError: query.isError,
     refetch: query.refetch,

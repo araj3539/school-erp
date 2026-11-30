@@ -78,7 +78,7 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
     else if (req.user!.role === UserRole.PARENT) dbQuery.parentIds = req.user!.userId;
     else if (req.user!.role === UserRole.TEACHER) {
       const classIds = await getTeacherClassIds(req);
-      if (!classIds?.length) { res.json({ data: [], pagination: { page, limit, total: 0, totalPages: 0 } }); return; }
+      if (!classIds?.length) { res.json({ data: [], statusCounts: {}, pagination: { page, limit, total: 0, totalPages: 0 } }); return; }
       dbQuery.classId = { $in: classIds };
       if (filters.classId && !classIds.includes(String(filters.classId))) throw AppError.forbidden("You are not assigned to this class");
     }
@@ -89,8 +89,10 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
     const sort: any = {};
     if (sortBy) sort[sortBy] = sortOrder === "asc" ? 1 : -1; else sort.createdAt = -1;
     const skip = (page - 1) * limit;
-    const [students, total] = await Promise.all([Student.find(dbQuery).select("-documents.url -documents.publicId").populate("classId sectionId").sort(sort).skip(skip).limit(limit).lean(), Student.countDocuments(dbQuery)]);
-    res.json({ data: students, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+    const [students, groups] = await Promise.all([Student.find(dbQuery).select("-documents.url -documents.publicId").populate("classId sectionId").sort({ ...sort, _id: sort._id ?? 1 }).skip(skip).limit(limit).lean(), Student.aggregate([{ $match: Student.find(dbQuery).cast(Student) }, { $group: { _id: "$status", count: { $sum: 1 } } }])]);
+    const statusCounts = Object.fromEntries(groups.map(group => [group._id, group.count]));
+    const total = groups.reduce((sum, group) => sum + group.count, 0);
+    res.json({ data: students, statusCounts, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
   } catch (error) { next(error); }
 }
 
