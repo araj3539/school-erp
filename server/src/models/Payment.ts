@@ -68,7 +68,7 @@ PaymentSchema.index({ schoolId: 1, feeId: 1 });
 PaymentSchema.index({ schoolId: 1, studentId: 1, date: 1 });
 PaymentSchema.index({ schoolId: 1, date: 1 });
 PaymentSchema.index({ schoolId: 1, receiptNo: 1 }, { unique: true });
-PaymentSchema.index({ schoolId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
-PaymentSchema.index({ schoolId: 1, transactionId: 1 }, { unique: true, sparse: true });
+PaymentSchema.index({ schoolId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } }, name: "schoolId_idempotencyKey_when_present" });
+PaymentSchema.index({ schoolId: 1, transactionId: 1 }, { unique: true, partialFilterExpression: { transactionId: { $type: "string" } }, name: "schoolId_transactionId_when_present" });
 
 export const Payment = mongoose.model<IPayment>("Payment", PaymentSchema);

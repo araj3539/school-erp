@@ -17,7 +17,7 @@ async function main(): Promise<void> {
     await SaaSInvoice.collection.createIndex({ schoolId: 1, issuedAt: -1 }, { name: "schoolId_1_issuedAt_-1" });
     await SaaSInvoice.collection.createIndex({ schoolId: 1, status: 1, dueAt: 1 }, { name: "schoolId_1_status_1_dueAt_1" });
     await SaaSInvoice.collection.createIndex({ subscriptionId: 1, periodStart: 1, periodEnd: 1 }, { unique: true, name: "subscriptionId_1_periodStart_1_periodEnd_1_unique" });
-    await SaaSInvoice.collection.createIndex({ provider: 1, providerPaymentId: 1 }, { unique: true, sparse: true, name: "provider_1_providerPaymentId_1_unique" });
+    await SaaSInvoice.collection.createIndex({ provider: 1, providerPaymentId: 1 }, { unique: true, partialFilterExpression: { providerPaymentId: { $type: "string" } }, name: "provider_providerPaymentId_when_present" });
     console.log("SaaS invoice indexes verified");
   } finally {
     await disconnectDB();

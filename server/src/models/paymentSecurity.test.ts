@@ -46,8 +46,8 @@ describe("payment financial safeguards", () => {
   it("defines tenant-scoped unique guards for idempotency and transaction IDs", () => {
     const indexes = Payment.schema.indexes();
     expect(indexes).toEqual(expect.arrayContaining([
-      [expect.objectContaining({ schoolId: 1, idempotencyKey: 1 }), expect.objectContaining({ unique: true, sparse: true })],
-      [expect.objectContaining({ schoolId: 1, transactionId: 1 }), expect.objectContaining({ unique: true, sparse: true })],
+      [expect.objectContaining({ schoolId: 1, idempotencyKey: 1 }), expect.objectContaining({ unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } })],
+      [expect.objectContaining({ schoolId: 1, transactionId: 1 }), expect.objectContaining({ unique: true, partialFilterExpression: { transactionId: { $type: "string" } } })],
     ]));
   });
 });

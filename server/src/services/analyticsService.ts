@@ -1,3 +1,4 @@
+import { attendanceCreditExpression } from "./attendanceSummary.js";
 import { Types } from "mongoose";
 import { AcademicYear, Attendance, Class, Fee, Payment, Student, Teacher } from "../models/index.js";
 import { effectiveFeeStatusStages } from "./feeStatus.js";
@@ -45,7 +46,8 @@ function emptyTrend(rangeDays: AnalyticsRange): Array<{ date: string; attendance
   });
 }
 
-export async function getAnalyticsDataset(schoolId: TenantId, rangeDays: AnalyticsRange): Promise<AnalyticsDataset> {
+export async function getAnalyticsDataset(tenantId: TenantId, rangeDays: AnalyticsRange): Promise<AnalyticsDataset> {
+  const schoolId = new Types.ObjectId(tenantId);
   const currentYear = await AcademicYear.findOne({ schoolId, isCurrent: true }).select("_id name").lean();
   if (!currentYear) throw new Error("No current academic year set");
 
@@ -64,7 +66,7 @@ export async function getAnalyticsDataset(schoolId: TenantId, rangeDays: Analyti
       { $match: { schoolId, date: { $gte: start, $lt: end } } },
       { $project: {
         date: 1,
-        present: { $size: { $filter: { input: "$records", as: "record", cond: { $eq: ["$$record.status", "present"] } } } },
+        present: { $sum: { $map: { input: "$records", as: "record", in: attendanceCreditExpression("$$record.status") } } },
         total: { $size: "$records" },
       } },
       { $group: {

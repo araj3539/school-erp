@@ -1,3 +1,4 @@
+import { studentAttendanceCredit } from "../services/attendanceSummary.js";
 import { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import { AcademicYear, Attendance, Exam, Fee, Homework, Notice, Student, Timetable } from "../models/index.js";
@@ -42,7 +43,7 @@ export async function getParentWorkspace(req: Request, res: Response, next: Next
       Notice.find({ schoolId, ...noticeFilter(targets) }).sort({ priorityRank: -1, publishAt: -1 }).limit(8).lean(),
     ]);
     attendance.forEach((item: any) => { item.records = (item.records as any[]).filter((record: any) => record.studentId.toString() === selectedChild._id.toString()); });
-    const present = attendance.filter((item: any) => item.records.some((record: any) => record.studentId.toString() === selectedChild._id.toString() && record.status === "present")).length;
+    const present = studentAttendanceCredit(attendance, selectedChild._id);
     const feeNow = new Date();
     const mappedFees = fees.map((fee: any) => ({ ...fee, status: computeEffectiveFeeStatus(fee.status, fee.feeStructureId?.dueDate, fee.balance, feeNow) }));
     const fee = mappedFees.reduce((s: any, item: any) => ({ totalDue: s.totalDue + item.totalDue, paid: s.paid + item.paidAmount, balance: s.balance + item.balance, overdue: s.overdue + (item.status === FeeStatus.OVERDUE ? item.balance : 0) }), { totalDue: 0, paid: 0, balance: 0, overdue: 0 });

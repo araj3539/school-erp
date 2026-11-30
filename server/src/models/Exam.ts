@@ -17,7 +17,7 @@ const ExamSchema = new Schema<IExam>({
   status: { type: String, enum: ["draft", "published"], default: "draft" },
   publishedAt: Date,
   publishedBy: { type: Schema.Types.ObjectId, ref: "User" },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 ExamSchema.index({ schoolId: 1, academicYearId: 1, classId: 1, name: 1 }, { unique: true });
 ExamSchema.index({ schoolId: 1, status: 1, startDate: -1 });

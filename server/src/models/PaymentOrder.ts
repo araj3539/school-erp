@@ -45,7 +45,7 @@ const PaymentOrderSchema = new Schema<IPaymentOrder>({
 
 PaymentOrderSchema.index({ schoolId: 1, idempotencyKey: 1 }, { unique: true });
 PaymentOrderSchema.index({ schoolId: 1, feeId: 1, status: 1 });
-PaymentOrderSchema.index({ schoolId: 1, utr: 1 }, { unique: true, sparse: true });
+PaymentOrderSchema.index({ schoolId: 1, utr: 1 }, { unique: true, partialFilterExpression: { utr: { $type: "string" } }, name: "schoolId_utr_when_present" });
 PaymentOrderSchema.index({ schoolId: 1, status: 1, submittedAt: -1 });
 
 PaymentOrderSchema.pre("validate", async function () {

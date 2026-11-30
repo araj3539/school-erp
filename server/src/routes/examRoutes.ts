@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { ObjectIdSchema } from "@school-erp/shared";
 import { Router } from "express";
 import { authenticate, requirePermission, requireAnyPermission, validate } from "../middleware/index.js";
 import { getExams, getExamById, createExam, updateExam, publishExam, upsertMarks, correctResult, getResults, getResultById, downloadReportCard, bulkPublishExams } from "../controllers/examController.js";
@@ -11,7 +13,7 @@ router.get("/results/:id",requireAnyPermission("results:read","results:read:own"
 router.get("/:id",requireAnyPermission("exams:read","results:read","results:read:own","results:read:child"),validate(IdParamSchema,"params"),getExamById);
 router.post("/",requirePermission("exams:write"),validate(CreateExamSchema),createExam);
 router.patch("/:id",requirePermission("exams:write"),validate(IdParamSchema,"params"),validate(UpdateExamSchema),updateExam);
-router.post("/:id/publish",requirePermission("exams:publish"),validate(IdParamSchema,"params"),publishExam);
+router.post("/:id/publish",requirePermission("exams:publish"),validate(IdParamSchema,"params"),validate(z.object({templateId:ObjectIdSchema.optional()}).default({})),publishExam);
 router.post("/bulk-publish",requirePermission("exams:publish"),validate(BulkPublishSchema,"body"),bulkPublishExams);
 router.put("/:id/results",requirePermission("marks:write"),validate(IdParamSchema,"params"),validate(MarksEntrySchema),upsertMarks);
 router.patch("/:id/results/correct",requirePermission("marks:correct"),validate(IdParamSchema,"params"),validate(ResultCorrectionSchema),correctResult);

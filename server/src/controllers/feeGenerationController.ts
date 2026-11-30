@@ -28,11 +28,11 @@ async function plan(schoolId: string, classId: string, academicYear: string) {
   const feeIds = await Fee.find({ schoolId, studentId: { $in: students.map(s => s._id) }, academicYear })
     .select("_id studentId feeStructureId paidAmount totalDue balance")
     .lean();
-  const existing = new Set(feeIds.map(f => `${f.studentId}:${f.feeStructureId}`));
+  const existing = new Map(feeIds.map(f => [`${f.studentId}:${f.feeStructureId}`, f]));
   const itemIds = await FeeItem.find({ schoolId, studentId: { $in: students.map(s => s._id) }, academicYear })
     .select("studentId feeId feeHeadId")
     .lean();
-  const itemSet = new Set(itemIds.map(i => `${i.studentId}:${i.feeId}:${i.feeHeadId}`));
+  const itemizedFees = new Set(itemIds.map(i => i.feeId.toString()));
 
   const operations: any[] = [];
   let unmapped = 0;
@@ -43,9 +43,9 @@ async function plan(schoolId: string, classId: string, academicYear: string) {
       const concession = calculateConcession(structure.amount, structure);
       const feeHead = structure.feeHeadId as any;
       if (!feeHead?._id) unmapped++;
-      const known = feeIds.find(f => f.studentId.toString() === student._id.toString() && f.feeStructureId.toString() === structure._id.toString());
+      const known = existing.get(key);
       const feeExists = existing.has(key);
-      const paidAggregateBlockedForItemization = Boolean(known && (known.paidAmount ?? 0) > 0);
+      const paidAggregateBlockedForItemization = Boolean(known && !itemizedFees.has(known._id.toString()) && (known.paidAmount ?? 0) > 0);
       if (paidAggregateBlockedForItemization && feeHead?._id) paidAggregateBlocked++;
       operations.push({
         student,
@@ -53,8 +53,7 @@ async function plan(schoolId: string, classId: string, academicYear: string) {
         concession,
         feeExists,
         feeHead,
-        itemExists: known ? itemSet.has(`${student._id}:${known._id}:${feeHead?._id}`) : false,
-        itemKey: known ? `${student._id}:${known._id}:${feeHead?._id}` : "",
+        itemExists: known ? itemizedFees.has(known._id.toString()) : false,
         paidAggregateBlockedForItemization,
       });
     }
@@ -109,6 +108,7 @@ export async function generateItemizedFees(req: Request, res: Response, next: Ne
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
+        feesCreated = itemsCreated = paidAggregateBlocked = 0;
         for (const op of p.operations) {
           let fee = await Fee.findOne({ schoolId, studentId: op.student._id, feeStructureId: op.structure._id, academicYear }).session(session);
           if (!fee) {
@@ -130,42 +130,43 @@ export async function generateItemizedFees(req: Request, res: Response, next: Ne
           }
           if (!fee) throw AppError.notFound("Fee could not be created");
 
-          if (op.feeHead && !op.itemExists) {
+          if (op.feeHead && !await FeeItem.exists({ schoolId, feeId: fee._id }).session(session)) {
             if ((fee.paidAmount ?? 0) > 0) {
               paidAggregateBlocked++;
               continue;
             }
-            await FeeItem.create({
+            fee.stateRevision = (fee.stateRevision ?? 0) + 1;
+            await fee.save({ session });
+            await FeeItem.create([{
               schoolId,
               studentId: op.student._id,
               feeId: fee._id,
               feeHeadId: op.feeHead._id,
               academicYear,
               label: op.feeHead.name,
-              amount: op.structure.amount,
-              discount: op.concession.discount,
-              fine: 0,
-              totalDue: op.concession.totalDue,
+              amount: fee.amount,
+              discount: fee.discount,
+              fine: fee.fine,
+              totalDue: fee.totalDue,
               paidAmount: 0,
-              balance: op.concession.totalDue,
-              status: "pending",
+              balance: fee.totalDue,
+              status: fee.totalDue === 0 ? "waived" : "pending",
               dueDate: op.structure.dueDate,
               adjustments: [],
-            }, { session });
+            }], { session });
             itemsCreated++;
           }
         }
+        await createAuditLog({
+          userId, session,
+          schoolId,
+          action: "GENERATE_ITEMIZED_FEES",
+          entity: "Fee",
+          entityId: classId,
+          after: { classId, academicYear, feesCreated, itemsCreated, paidAggregateBlocked, unmappedStructures: p.unmapped },
+        });
       });
     } finally { await session.endSession(); }
-
-    await createAuditLog({
-      userId,
-      schoolId,
-      action: "GENERATE_ITEMIZED_FEES",
-      entity: "Fee",
-      entityId: classId,
-      after: { classId, academicYear, feesCreated, itemsCreated, paidAggregateBlocked, unmappedStructures: p.unmapped },
-    });
     res.json({ generated: { fees: feesCreated, items: itemsCreated }, paidAggregateBlocked, unmappedStructures: p.unmapped });
   } catch (e) {
     next(e);

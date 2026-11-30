@@ -1,3 +1,5 @@
+import { Types } from "mongoose";
+import { attendanceCreditExpression } from "../services/attendanceSummary.js";
 import { Request, Response, NextFunction } from "express";
 import { Student, Teacher, Fee, Payment, Attendance, Class, AcademicYear } from "../models/index.js";
 import { AppError } from "../utils/errors.js";
@@ -23,7 +25,7 @@ function localDayStart(date: Date): Date {
 
 export async function getDashboardStats(req: Request, res: Response, next: NextFunction) {
   try {
-    const schoolId = getTenantId(req);
+    const schoolId = new Types.ObjectId(getTenantId(req));
     const currentYear = await AcademicYear.findOne({ schoolId, isCurrent: true });
     if (!currentYear) throw AppError.badRequest("No current academic year set");
 
@@ -40,7 +42,7 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
       Attendance.aggregate([
         { $match: { schoolId, date: { $gte: todayStart, $lt: todayEnd } } },
         { $unwind: "$records" },
-        { $group: { _id: null, present: { $sum: { $cond: [{ $eq: ["$records.status", "present"] }, 1, 0] } }, total: { $sum: 1 } } },
+        { $group: { _id: null, present: { $sum: attendanceCreditExpression("$records.status") }, total: { $sum: 1 } } },
       ]),
       Student.find({ schoolId }).sort({ admissionDate: -1 }).limit(5).select("admissionNo firstName lastName classId admissionDate").populate("classId").lean()
     ]);
@@ -59,7 +61,7 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
 
 export async function getDashboardCharts(req: Request, res: Response, next: NextFunction) {
   try {
-    const schoolId = getTenantId(req);
+    const schoolId = new Types.ObjectId(getTenantId(req));
     const currentYear = await AcademicYear.findOne({ schoolId, isCurrent: true });
     if (!currentYear) throw AppError.badRequest("No current academic year set");
 
@@ -81,7 +83,7 @@ export async function getDashboardCharts(req: Request, res: Response, next: Next
         { $unwind: "$records" },
         { $group: {
           _id: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "UTC" } },
-          present: { $sum: { $cond: [{ $eq: ["$records.status", "present"] }, 1, 0] } },
+          present: { $sum: attendanceCreditExpression("$records.status") },
           total: { $sum: 1 },
         } },
         { $sort: { _id: 1 } },
@@ -126,7 +128,7 @@ export async function getDashboardCharts(req: Request, res: Response, next: Next
 
 export async function getBirthdays(req: Request, res: Response, next: NextFunction) {
   try {
-    const schoolId = getTenantId(req);
+    const schoolId = new Types.ObjectId(getTenantId(req));
     // DOB is a UTC calendar date (DateOnlySchema), so today's UTC calendar
     // month/day must be compared against the UTC-extracted DOB parts.
     const today = new Date();

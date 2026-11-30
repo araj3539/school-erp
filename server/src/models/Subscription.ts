@@ -54,6 +54,6 @@ const SubscriptionSchema = new Schema<ISubscription>({
 SubscriptionSchema.index({ schoolId: 1 }, { unique: true, name: "schoolId_1_unique" });
 SubscriptionSchema.index({ status: 1, currentPeriodEnd: 1 }, { name: "status_1_currentPeriodEnd_1" });
 SubscriptionSchema.index({ planId: 1, status: 1 }, { name: "planId_1_status_1" });
-SubscriptionSchema.index({ provider: 1, providerSubscriptionId: 1 }, { unique: true, sparse: true, name: "provider_1_providerSubscriptionId_1_unique" });
+SubscriptionSchema.index({ provider: 1, providerSubscriptionId: 1 }, { unique: true, partialFilterExpression: { providerSubscriptionId: { $type: "string" } }, name: "provider_providerSubscriptionId_when_present" });
 
 export const Subscription = mongoose.model<ISubscription>("Subscription", SubscriptionSchema);

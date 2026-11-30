@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
-import { Fee, Payment, PaymentReversal, School } from "../models/index.js";
+import { Fee, Payment, PaymentOrder, PaymentReversal, School } from "../models/index.js";
 import { PaymentQuerySchema, CreatePaymentSchema, PaymentReversalSchema } from "../validators/index.js";
 import { createAuditLog } from "../services/auditLog.js";
 import { enqueuePaymentNotification } from "../services/notificationService.js";
@@ -12,8 +12,8 @@ import { rangeStartFor, rangeEndFilterFor } from "../utils/dateFilter.js";
 function money(value: number): number { return Math.round((value ?? 0) * 100) / 100; }
 const PAID_EPSILON = 0.009;
 function schoolId(req: Request): string { const tenant = req.user?.schoolId; if (!tenant) throw AppError.forbidden("A school context is required for payment operations"); return tenant; }
-function samePaymentRequest(payment: any, data: any): boolean { return payment.feeId.toString() === data.feeId && payment.amount === data.amount && payment.mode === data.mode && (payment.transactionId || undefined) === (data.transactionId || undefined); }
-export function getRemainingReversibleAmount(paymentAmount: number, alreadyReversed: number, requestedAmount: number): number { const remaining = paymentAmount - alreadyReversed; if (requestedAmount <= 0 || requestedAmount > remaining) throw AppError.badRequest("Reversal/refund exceeds remaining payment amount"); return remaining - requestedAmount; }
+function samePaymentRequest(payment: any, data: any): boolean { return payment.studentId.toString() === data.studentId && payment.feeId.toString() === data.feeId && payment.amount === data.amount && payment.mode === data.mode && (payment.transactionId || undefined) === (data.transactionId || undefined); }
+export function getRemainingReversibleAmount(paymentAmount: number, alreadyReversed: number, requestedAmount: number): number { const remaining = money(paymentAmount - alreadyReversed); if (requestedAmount <= 0 || requestedAmount > remaining) throw AppError.badRequest("Reversal/refund exceeds remaining payment amount"); return money(remaining - requestedAmount); }
 export async function collectPayment(req: Request, res: Response, next: NextFunction) {
   const tenant = schoolId(req);
   try {
@@ -37,6 +37,7 @@ export async function collectPayment(req: Request, res: Response, next: NextFunc
         }
         const fee = await Fee.findOne({ _id: data.feeId, schoolId: tenant }).session(session);
         if (!fee) throw AppError.notFound("Fee not found");
+        if (!fee.studentId.equals(data.studentId)) throw AppError.badRequest("Fee must belong to the selected student");
         if (data.amount <= 0) throw AppError.badRequest("Payment amount must be greater than zero");
         if (data.amount > fee.balance) throw AppError.badRequest("Payment amount exceeds balance");
         if (fee.balance <= 0) throw AppError.badRequest("Fee has no outstanding balance");
@@ -50,7 +51,7 @@ export async function collectPayment(req: Request, res: Response, next: NextFunc
         await fee.save({ session });
         await allocatePaymentToItems(tenant, payment._id.toString(), req.user!.userId, session);
         await createAuditLog({ userId: req.user!.userId, schoolId: tenant, action: "CREATE", entity: "Payment", entityId: payment._id.toString(), before, after: { paidAmount: fee.paidAmount, balance: fee.balance, status: fee.status }, session });
-        void enqueuePaymentNotification({ ...payment as any, amount: data.amount, receiptNo: payment.receiptNo, date: payment.date, feeId: payment.feeId, studentId: payment.studentId }).catch((error) => console.error("[Payment] Failed to enqueue payment notification:", { paymentId: payment._id.toString(), error }));
+        await enqueuePaymentNotification(payment, session);
         result = { payment };
         responseSent = true;
       });
@@ -78,7 +79,7 @@ export async function reversePayment(req: Request, res: Response, next: NextFunc
       if (!payment) throw AppError.notFound("Payment not found");
       const previous = await PaymentReversal.aggregate([{ $match: { paymentId: payment._id, schoolId: new mongoose.Types.ObjectId(tenant) } }, { $group: { _id: null, amount: { $sum: "$amount" } } }]).session(session);
       const alreadyReversed = previous[0]?.amount ?? 0;
-      getRemainingReversibleAmount(payment.amount, alreadyReversed, data.amount);
+      const remaining = getRemainingReversibleAmount(payment.amount, alreadyReversed, data.amount);
       const reversal = new PaymentReversal({ paymentId: payment._id, schoolId: tenant, amount: data.amount, type: data.type, reason: data.reason, createdBy: new mongoose.Types.ObjectId(req.user!.userId) });
       await reversal.save({ session });
       reversalId = reversal._id;
@@ -86,11 +87,16 @@ export async function reversePayment(req: Request, res: Response, next: NextFunc
       if (!fee) throw AppError.notFound("Fee not found");
       const beforePaidAmount = fee.paidAmount;
       const beforeBalance = fee.balance;
-      fee.paidAmount = money(Math.max(0, fee.paidAmount - data.amount));
+      if (data.amount > money(fee.paidAmount)) throw AppError.conflict("Reversal exceeds the paid fee balance");
+      fee.paidAmount = money(fee.paidAmount - data.amount);
       fee.balance = money(Math.max(0, fee.totalDue - fee.paidAmount));
       fee.status = fee.balance <= PAID_EPSILON ? FeeStatus.PAID : fee.paidAmount > 0 ? FeeStatus.PARTIAL : FeeStatus.PENDING;
       fee.stateRevision = (fee.stateRevision ?? 0) + 1;
       await fee.save({ session });
+      if (payment.mode === "upi" && payment.transactionId && payment.idempotencyKey === `upi-utr:${payment.transactionId}`) {
+        await PaymentOrder.updateOne({ schoolId: tenant, feeId: payment.feeId, utr: payment.transactionId,
+          status: { $in: ["paid", "partially_refunded"] } }, { $set: { status: remaining === 0 ? "refunded" : "partially_refunded" } }, { session });
+      }
       allocationResult = await reversePaymentAllocations(tenant, payment._id.toString(), reversal._id.toString(), data.amount, req.user!.userId, session);
       await createAuditLog({ userId: req.user!.userId, schoolId: tenant, action: data.type === "refund" ? "REFUND_PAYMENT" : "REVERSE_PAYMENT", entity: "Payment", entityId: payment._id.toString(), before: { paidAmount: beforePaidAmount, balance: beforeBalance }, after: { paidAmount: fee.paidAmount, balance: fee.balance, status: fee.status }, session });
     });

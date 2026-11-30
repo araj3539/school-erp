@@ -17,7 +17,7 @@ export const UpIOrderParamSchema = z.object({ id: ObjectIdSchema });
 
 export const BankTransactionSchema = z.object({
   utr: z.string().trim().min(6).max(35).regex(/^[A-Za-z0-9-]+$/),
-  amount: z.number().positive(),
+  amount: z.number().positive().multipleOf(0.01),
   date: z.string().datetime(),
   payerUpiId: z.string().trim().max(255).optional(),
 });

@@ -3,7 +3,7 @@ import { ObjectIdSchema } from "@school-erp/shared";
 
 export const CreatePaymentOrderSchema = z.object({
   feeId: ObjectIdSchema,
-  amount: z.number().positive(),
+  amount: z.number().positive().multipleOf(0.01),
   currency: z.literal("INR").default("INR"),
   idempotencyKey: z.string().trim().min(8).max(100)
 });

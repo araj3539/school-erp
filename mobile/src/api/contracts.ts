@@ -23,7 +23,7 @@ export interface ApiMessageResponse {
  */
 export const MOBILE_API_CONTRACTS = {
   me: { method: "GET", path: "/auth/me" },
-  dashboard: { method: "GET", path: "/dashboard" },
+  dashboard: { method: "GET", path: "/dashboard/stats" },
   students: { method: "GET", path: "/students" },
   attendance: { method: "GET", path: "/attendance" },
   homework: { method: "GET", path: "/homework" },

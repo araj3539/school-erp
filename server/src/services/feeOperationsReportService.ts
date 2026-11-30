@@ -24,6 +24,24 @@ function dateEnd(value?: string) {
   return start ? new Date(start.getTime() + DAY_MS - 1) : undefined;
 }
 
+// A legacy fee can be entirely aggregate or have a partial item breakdown.
+function includeUnitemizedCharges(match: Record<string, unknown>) {
+  const fields = ["amount", "discount", "fine", "totalDue", "paidAmount", "balance"];
+  const remainder = Object.fromEntries(fields.map(field => [field, {
+    $round: [{ $subtract: [`$${field}`, { $sum: `$items.${field}` }] }, 2]
+  }]));
+  return { $unionWith: { coll: "fees", pipeline: [
+    { $match: { schoolId: match.schoolId, ...(match.academicYear ? { academicYear: match.academicYear } : {}) } },
+    { $lookup: { from: "feeitems", localField: "_id", foreignField: "feeId", pipeline: [{ $match: { schoolId: match.schoolId } }], as: "items" } },
+    { $set: { ...remainder, itemCount: { $size: "$items" } } },
+    { $match: { $or: [{ itemCount: 0 }, { amount: { $gt: 0 } }, { totalDue: { $gt: 0 } }, { balance: { $gt: 0 } }] } },
+    { $lookup: { from: "feestructures", localField: "feeStructureId", foreignField: "_id", pipeline: [{ $match: { schoolId: match.schoolId } }], as: "structure" } },
+    { $unwind: { path: "$structure", preserveNullAndEmptyArrays: true } },
+    { $set: { feeId: "$_id", feeHeadId: "$structure.feeHeadId", dueDate: "$structure.dueDate", label: { $ifNull: ["$structure.feeType", "Unitemized fee"] } } },
+    { $match: match }, { $unset: ["items", "structure", "itemCount"] }
+  ] } };
+}
+
 export async function getFeeDefaulters(params: {
   schoolId: string;
   page: number;
@@ -48,7 +66,7 @@ export async function getFeeDefaulters(params: {
   if (params.academicYear) match.academicYear = objectId(params.academicYear);
 
   const pipeline: any[] = [
-    { $match: match },
+    { $match: match }, includeUnitemizedCharges(match),
     { $set: { daysOverdue: { $floor: { $divide: [{ $subtract: [asOf, "$dueDate"] }, DAY_MS] } } } },
     { $set: { agingBucket: { $switch: { branches: [
       { case: { $lte: ["$daysOverdue", 30] }, then: "1-30" },
@@ -109,7 +127,7 @@ export async function getFeeLedgerSummary(params: {
   if (params.academicYear) match.academicYear = objectId(params.academicYear);
   if (params.startDate || params.endDate) match.dueDate = { ...(params.startDate ? { $gte: dateStart(params.startDate) } : {}), ...(params.endDate ? { $lte: dateEnd(params.endDate) } : {}) };
   const pipeline: any[] = [
-    { $match: match },
+    { $match: match }, includeUnitemizedCharges(match),
     { $lookup: { from: "students", localField: "studentId", foreignField: "_id", as: "student" } },
     { $unwind: "$student" },
     ...(params.classId ? [{ $match: { "student.classId": objectId(params.classId) } }] : []),
@@ -140,7 +158,9 @@ export async function getPaymentReconciliationExceptions(params: { schoolId: str
     { $match: match },
     { $lookup: { from: "paymentallocations", localField: "_id", foreignField: "paymentId", as: "allocations" } },
     { $set: { allocatedAmount: { $round: [{ $reduce: { input: "$allocations", initialValue: 0, in: { $add: ["$$value", { $cond: [{ $eq: ["$$this.type", "allocation"] }, "$$this.amount", { $multiply: ["$$this.amount", -1] }] }] } } }, 2] } } },
-    { $set: { difference: { $round: [{ $subtract: ["$amount", "$allocatedAmount"] }, 2] } } },
+    { $lookup: { from: "paymentreversals", localField: "_id", foreignField: "paymentId", pipeline: [{ $match: { schoolId: match.schoolId } }], as: "refunds" } },
+    { $set: { netAmount: { $round: [{ $subtract: ["$amount", { $sum: "$refunds.amount" }] }, 2] } } },
+    { $set: { difference: { $round: [{ $subtract: ["$netAmount", "$allocatedAmount"] }, 2] } } },
     { $match: { difference: { $ne: 0 } } },
     { $sort: { date: -1, _id: 1 } },
     { $facet: {

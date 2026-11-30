@@ -1,3 +1,4 @@
+import { enqueueAttendanceNotifications } from "../services/notificationService.js";
 import { Request, Response, NextFunction } from "express";
 import mongoose, { Types } from "mongoose";
 import { Attendance } from "../models/index.js";
@@ -74,6 +75,7 @@ export async function applyAttendanceCorrection(req: Request, res: Response, nex
       attendance.corrections[attendance.corrections.length - 1].correctedAt = new Date();
       await attendance.save({ session });
       await createAuditLog({ schoolId: getTenantId(req), userId: req.user!.userId, action: "CORRECT", entity: "Attendance", entityId: attendance._id.toString(), before: { records: before }, after: { records: attendance.records, reason }, session });
+      await enqueueAttendanceNotifications(attendance, session);
     });
     res.json({ attendance });
   } catch (error) { next(error); } finally { await session.endSession(); }

@@ -18,6 +18,8 @@
     "migrate:billing-catalog": "tsx src/scripts/migrateBillingCatalog.ts",
     "migrate:billing-invoices": "tsx src/scripts/migrateBillingInvoices.ts",
     "migrate:tenant-usage": "tsx src/scripts/migrateTenantUsage.ts",
+    "migrate:optional-payment-indexes": "node scripts/migrate-optional-payment-indexes.mjs",
+    "test:records": "node --import tsx --test integration/records.test.mjs",
     "migrate:core-integrity": "tsx src/scripts/migrateCoreIntegrity.ts",
     "report:orphaned-documents": "tsx src/scripts/reportOrphanedStudentDocuments.ts",
     "test": "vitest run",

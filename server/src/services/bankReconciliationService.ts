@@ -2,23 +2,54 @@ import mongoose from "mongoose";
 import { BankTransaction, PaymentOrder } from "../models/index.js";
 import { settleUpiPaymentOrder } from "./upiPaymentService.js";
 import { createAuditLog } from "./auditLog.js";
+import { AppError } from "../utils/errors.js";
 
-export async function importAndReconcileBankTransactions(schoolId: string, transactions: Array<{ utr: string; amount: number; date: string; payerUpiId?: string }>, actorId: string) {
-  const results: Array<Record<string, unknown>> = [];
+type StatementRow = { utr: string; amount: number; date: string; payerUpiId?: string };
+
+export async function importAndReconcileBankTransactions(schoolId: string, transactions: StatementRow[], actorId: string) {
+  const results = [];
   for (const transaction of transactions) {
     const utr = transaction.utr.trim().toUpperCase();
-    const existingRecord = await BankTransaction.findOne({ schoolId, utr }).lean();
-    if (existingRecord) { results.push({ utr, result: existingRecord.status === "matched" ? "already_matched" : existingRecord.status, bankTransactionId: existingRecord._id.toString(), orderId: existingRecord.matchedOrderId?.toString() }); continue; }
-    const date = new Date(transaction.date); const from = new Date(date.getTime() - 24 * 60 * 60 * 1000); const to = new Date(date.getTime() + 24 * 60 * 60 * 1000);
-    const exact = await PaymentOrder.findOne({ schoolId, utr, status: "pending" }).lean();
-    let candidates = exact ? [exact] : await PaymentOrder.find({ schoolId, status: "pending", amount: transaction.amount, submittedAt: { $gte: from, $lte: to }, ...(transaction.payerUpiId ? { payerUpiId: transaction.payerUpiId.trim().toLowerCase() } : {}) }).select("_id amount").lean();
-    if (exact && Math.abs(exact.amount - transaction.amount) >= 0.01) candidates = [];
-    const status = candidates.length === 1 ? "matched" : candidates.length > 1 ? "ambiguous" : "unmatched";
-    const record = await BankTransaction.create({ schoolId, utr, amount: transaction.amount, date, payerUpiId: transaction.payerUpiId, source: "manual_import", status, matchedOrderId: status === "matched" ? candidates[0]._id : undefined, candidateOrderIds: candidates.map(candidate => candidate._id), importedBy: new mongoose.Types.ObjectId(actorId), importedAt: new Date() });
-    if (status === "matched") {
-      try { await settleUpiPaymentOrder(schoolId, candidates[0]._id.toString(), actorId, true); await createAuditLog({ userId: actorId, schoolId, action: "BANK_TRANSACTION_MATCHED", entity: "BankTransaction", entityId: record._id.toString(), after: { utr, orderId: candidates[0]._id.toString(), amount: transaction.amount }, }); results.push({ utr, result: "auto_verified", bankTransactionId: record._id.toString(), orderId: candidates[0]._id.toString() }); }
-      catch (error) { await BankTransaction.updateOne({ _id: record._id, schoolId }, { $set: { status: "unmatched" }, $unset: { matchedOrderId: 1 }, $setOnInsert: {} }); results.push({ utr, result: "match_failed", bankTransactionId: record._id.toString(), message: error instanceof Error ? error.message : "Settlement failed" }); }
-    } else results.push({ utr, result: status, bankTransactionId: record._id.toString(), candidates: candidates.map(candidate => candidate._id.toString()) });
+    const date = new Date(transaction.date);
+    // Keep the statement row available for manual resolution if settlement fails.
+    const record = await BankTransaction.findOneAndUpdate({ schoolId, utr }, {
+      $setOnInsert: { schoolId, utr, amount: transaction.amount, date, payerUpiId: transaction.payerUpiId,
+        source: "manual_import", status: "unmatched", importedBy: actorId, importedAt: new Date() }
+    }, { upsert: true, new: true, runValidators: true });
+    const bankTransactionId = record._id.toString();
+    if (Math.round(record.amount * 100) !== Math.round(transaction.amount * 100)) {
+      results.push({ utr, bankTransactionId, result: "match_failed", message: "Reference already exists with a different amount" });
+      continue;
+    }
+    try {
+      results.push(await mongoose.connection.transaction(async session => {
+        const statement = await BankTransaction.findOne({ schoolId, _id: record._id }).session(session);
+        if (!statement) throw AppError.notFound("Bank transaction not found");
+        if (statement.status === "matched" || statement.status === "ignored") {
+          return { utr, bankTransactionId, result: statement.status === "matched" ? "already_matched" : "ignored", orderId: statement.matchedOrderId?.toString() };
+        }
+        const exact = await PaymentOrder.findOne({ schoolId, utr, status: { $in: ["pending", "paid", "partially_refunded", "refunded"] } }).session(session);
+        if (exact && Math.round(exact.amount * 100) === Math.round(statement.amount * 100)) {
+          if (exact.status === "pending") await settleUpiPaymentOrder(schoolId, exact._id.toString(), actorId, true, undefined, session);
+          statement.status = "matched";
+          statement.matchedOrderId = exact._id;
+          statement.candidateOrderIds = [exact._id];
+          await statement.save({ session });
+          await createAuditLog({ userId: actorId, schoolId, action: "BANK_TRANSACTION_MATCHED", entity: "BankTransaction", entityId: bankTransactionId, after: { utr, orderId: exact._id, amount: statement.amount }, session });
+          return { utr, bankTransactionId, result: "auto_verified", orderId: exact._id.toString() };
+        }
+        const candidates = exact ? [] : await PaymentOrder.find({ schoolId, status: "pending", amount: statement.amount,
+          submittedAt: { $gte: new Date(+statement.date - 86400000), $lte: new Date(+statement.date + 86400000) },
+          ...(statement.payerUpiId ? { payerUpiId: statement.payerUpiId } : {})
+        }).select("_id").session(session).lean();
+        statement.candidateOrderIds = candidates.map(candidate => candidate._id);
+        statement.status = candidates.length > 1 ? "ambiguous" : "unmatched";
+        await statement.save({ session });
+        return { utr, bankTransactionId, result: statement.status, candidates: statement.candidateOrderIds.map(String) };
+      }));
+    } catch (error) {
+      results.push({ utr, bankTransactionId, result: "match_failed", message: error instanceof Error ? error.message : "Settlement failed" });
+    }
   }
   return results;
 }

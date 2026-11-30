@@ -1,9 +1,7 @@
 import { motion } from "framer-motion";
 import { formatCurrency } from "../utils/index.js";
-import { useExams } from "../hooks/useExams.js";
-import { useStudents } from "../hooks/useStudents.js";
-import { useTeachers } from "../hooks/useTeachers.js";
-import { useFees } from "../hooks/useFees.js";
+import { useQuery } from "@tanstack/react-query";
+import api from "../lib/api";
 import { PremiumCard, PremiumCardHeader, PremiumCardContent } from "../components/ui/PremiumCard.js";
 import { PremiumButton } from "../components/ui/PremiumButton.js";
 import { Badge } from "../components/ui/Badge.js";
@@ -71,20 +69,15 @@ function StatCard({
 }
 
 export default function DashboardPage() {
-  const { exams: allExams, isLoading: examsLoading, isError: examsError } = useExams({ limit: 1000 });
-  const { students: allStudents, isLoading: studentsLoading, isError: studentsError } = useStudents({ limit: 1000 });
-  const { teachers: allTeachers, isLoading: teachersLoading, isError: teachersError } = useTeachers({ limit: 1000 });
-  const { fees: allFees, isLoading: feesLoading, isError: feesError } = useFees({ limit: 1000 });
-
-  const totalStudents = allStudents.length;
-  const totalTeachers = allTeachers.length;
-  const totalClasses = new Set(allExams.map((e) => e.classId)).size;
-  const todayCollection = allFees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
-  const attendanceRate = 95.5;
-  const pendingFees = allFees.filter((f) => f.status !== "paid").length;
-
-  const isLoading = examsLoading || studentsLoading || teachersLoading || feesLoading;
-  const hasError = examsError || studentsError || teachersError || feesError;
+  const { data, isLoading, isError: hasError } = useQuery({
+    queryKey: ["dashboard", "stats"],
+    queryFn: async () => (await api.get<{
+      stats: { totalStudents: number; totalTeachers: number; totalClasses: number; todayCollection: number; attendanceRate: number; pendingFees: number };
+      recentAdmissions: { _id: string; firstName: string; lastName: string; admissionNo: string }[];
+    }>("/dashboard/stats")).data,
+  });
+  const stats = data?.stats;
+  const recentAdmissions = data?.recentAdmissions ?? [];
 
   const welcomeMessages = [
     "Good morning! Ready for a productive day?",
@@ -125,9 +118,7 @@ export default function DashboardPage() {
                     {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                   </p>
                 </div>
-                <PremiumButton variant="ghost" size="sm" glow>
-                  <ShieldCheck className="mr-2 h-4 w-4" />System healthy
-                </PremiumButton>
+
               </div>
             </div>
           </GlassPanel>
@@ -141,18 +132,18 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-rose-800">Failed to load dashboard data</p>
-                  <p className="text-xs text-rose-600">Some widgets may show zero until the connection is restored.</p>
+                  <p className="text-xs text-rose-600">School figures are currently unavailable.</p>
                 </div>
               </div>
             </div>
           )}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
-            <StatCard title="Students" value={totalStudents} icon={<Users className="h-5 w-5" />} tone="bg-blue-50 text-blue-600" subtitle="Enrolled learners" isLoading={isLoading} />
-            <StatCard title="Teachers" value={totalTeachers} icon={<UserCheck className="h-5 w-5" />} tone="bg-emerald-50 text-emerald-600" subtitle="Active faculty" isLoading={isLoading} />
-            <StatCard title="Classes" value={totalClasses} icon={<Building2 className="h-5 w-5" />} tone="bg-violet-50 text-violet-600" subtitle="Learning spaces" isLoading={isLoading} />
-            <StatCard title="Collection" value={formatCurrency(todayCollection)} icon={<DollarSign className="h-5 w-5" />} tone="bg-amber-50 text-amber-600" subtitle="Today's revenue" isLoading={isLoading} />
-            <StatCard title="Attendance" value={`${attendanceRate}%`} icon={<Calendar className="h-5 w-5" />} tone="bg-orange-50 text-orange-600" subtitle="Daily average" isLoading={isLoading} />
-            <StatCard title="Pending Fees" value={pendingFees} icon={<TrendingUp className="h-5 w-5" />} tone="bg-rose-50 text-rose-600" subtitle="Requires attention" isLoading={isLoading} />
+            <StatCard title="Students" value={stats?.totalStudents ?? "—"} icon={<Users className="h-5 w-5" />} tone="bg-blue-50 text-blue-600" subtitle="Enrolled learners" isLoading={isLoading} />
+            <StatCard title="Teachers" value={stats?.totalTeachers ?? "—"} icon={<UserCheck className="h-5 w-5" />} tone="bg-emerald-50 text-emerald-600" subtitle="Active faculty" isLoading={isLoading} />
+            <StatCard title="Classes" value={stats?.totalClasses ?? "—"} icon={<Building2 className="h-5 w-5" />} tone="bg-violet-50 text-violet-600" subtitle="Learning spaces" isLoading={isLoading} />
+            <StatCard title="Collection" value={stats ? formatCurrency(stats.todayCollection) : "—"} icon={<DollarSign className="h-5 w-5" />} tone="bg-amber-50 text-amber-600" subtitle="Today's revenue" isLoading={isLoading} />
+            <StatCard title="Attendance" value={stats ? `${stats.attendanceRate}%` : "—"} icon={<Calendar className="h-5 w-5" />} tone="bg-orange-50 text-orange-600" subtitle="Daily average" isLoading={isLoading} />
+            <StatCard title="Pending Fees" value={stats?.pendingFees ?? "—"} icon={<TrendingUp className="h-5 w-5" />} tone="bg-rose-50 text-rose-600" subtitle="Requires attention" isLoading={isLoading} />
           </div>
         </div>
 
@@ -218,12 +209,9 @@ export default function DashboardPage() {
           <PremiumCardHeader className="flex flex-row items-center justify-between">
             <div>
               <h3 className="text-lg font-bold text-slate-900">Recent Admissions</h3>
-              <Badge variant="secondary">{allStudents.length}</Badge>
+              <Badge variant="secondary">{recentAdmissions.length}</Badge>
             </div>
-            <div className="text-right">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This week</p>
-              <p className="text-sm font-bold text-slate-900">{Math.max(0, totalStudents - 2)}</p>
-            </div>
+
           </PremiumCardHeader>
           <PremiumCardContent className="pt-0">
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -233,14 +221,14 @@ export default function DashboardPage() {
                     <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-200" />
                   ))}
                 </div>
-              ) : allStudents.length === 0 ? (
+              ) : recentAdmissions.length === 0 ? (
                 <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 px-6 py-12 text-center">
                   <Users className="h-8 w-8 mx-auto text-slate-300 mb-3" aria-hidden="true" />
                   <p className="text-sm font-medium text-slate-600">No admissions yet</p>
                   <p className="text-xs text-slate-400 mt-1">Start by adding your first student</p>
                 </div>
               ) : (
-                allStudents.slice(0, 6).map((student) => (
+                recentAdmissions.map((student) => (
                   <div
                     key={student._id}
                     className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 transition-all hover:bg-slate-50 hover:border-slate-200 group"

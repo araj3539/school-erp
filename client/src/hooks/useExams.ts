@@ -21,7 +21,6 @@ export function useExams(params?: ExamQueryParams) {
       const response = await examsService.list(params);
       return response;
     },
-    enabled: Boolean(params?.classId || params?.academicYear || true),
   });
 
   const createMutation = useMutation({
@@ -47,7 +46,7 @@ export function useExams(params?: ExamQueryParams) {
   });
 
   const publishMutation = useMutation({
-    mutationFn: ({ id, isPublished }: { id: string; isPublished: boolean }) => examsService.publish({ examId: id, isPublished }),
+    mutationFn: ({ id, templateId }: { id: string; templateId?: string }) => examsService.publish({ examId: id, templateId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exams"] });
       queryClient.invalidateQueries({ queryKey: ["results"] });
@@ -63,7 +62,7 @@ export function useExams(params?: ExamQueryParams) {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["exams"] });
       queryClient.invalidateQueries({ queryKey: ["results"] });
-      addToast(`Published ${response.data.updated} exams`, "success");
+      addToast(`Published ${response.published} exams`, "success");
     },
     onError: (error: Error) => {
       addToast(error.message || "Failed to publish exams", "error");
@@ -71,7 +70,7 @@ export function useExams(params?: ExamQueryParams) {
   });
 
   const upsertMarksMutation = useMutation({
-    mutationFn: ({ examId, entries }: { examId: string; entries: MarksEntry[] }) => examsService.upsertMarks(examId, entries),
+    mutationFn: ({ examId, entry }: { examId: string; entry: MarksEntry }) => examsService.upsertMarks(examId, entry),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["results"] });
       addToast("Marks saved successfully", "success");
@@ -111,13 +110,13 @@ export function useExam(id: string) {
     queryKey: ["exams", "detail", id],
     queryFn: async () => {
       const response = await examsService.get(id);
-      return response.data;
+      return response.exam;
     },
     enabled: Boolean(id),
   });
 
   const publishMutation = useMutation({
-    mutationFn: ({ isPublished }: { isPublished: boolean }) => examsService.publish({ examId: id, isPublished }),
+    mutationFn: ({ templateId }: { templateId?: string }) => examsService.publish({ examId: id, templateId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exams"] });
       queryClient.invalidateQueries({ queryKey: ["results"] });
@@ -129,7 +128,7 @@ export function useExam(id: string) {
   });
 
   const upsertMarksMutation = useMutation({
-    mutationFn: (entries: MarksEntry[]) => examsService.upsertMarks(id, entries),
+    mutationFn: (entry: MarksEntry) => examsService.upsertMarks(id, entry),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["results"] });
       addToast("Marks saved successfully", "success");

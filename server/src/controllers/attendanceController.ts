@@ -44,8 +44,9 @@ async function assertAttendanceDateInCurrentAcademicYear(schoolId: Types.ObjectI
   const endDay = calendarDayStart(academicYear.endDate);
   if (date < startDay || date > endDay) throw AppError.badRequest("Attendance date must fall within the current academic year");
 }
-async function assertAttendanceCorrectionAccess(req: Request) {
+function assertAttendanceCorrectionAccess(req: Request, lifecycle: string) {
   if (req.user!.role !== UserRole.PRINCIPAL && req.user!.role !== UserRole.SUPER_ADMIN) throw AppError.forbidden("Only school management can correct existing attendance");
+  if (lifecycle === "LOCKED" || lifecycle === "CORRECTION_REQUESTED") throw AppError.conflict("Use the approved correction workflow for locked attendance");
 }
 // Attendance statuses are snake_case enum values (half_day/on_leave) while the
 // API summary contracts use camelCase keys — map explicitly so every status is
@@ -63,10 +64,8 @@ async function validateAttendanceEntry(req: Request, entry: any, session: mongoo
   const date = parseCalendarDate(String(entry.date));
   await assertAttendanceDateInCurrentAcademicYear(new Types.ObjectId(schoolId), date);
   await assertTeacherClassAccess(req, entry.classId);
-  const [cls, section] = await Promise.all([
-    Class.findOne({ _id: entry.classId, schoolId }).select("_id").session(session),
-    Section.findOne({ _id: entry.sectionId, classId: entry.classId, schoolId }).select("_id").session(session),
-  ]);
+  const cls = await Class.findOne({ _id: entry.classId, schoolId }).select("_id").session(session);
+  const section = await Section.findOne({ _id: entry.sectionId, classId: entry.classId, schoolId }).select("_id").session(session);
   if (!cls || !section) throw AppError.notFound("Class or section not found");
   const studentIds = entry.records.map((record: any) => record.studentId);
   if (new Set(studentIds).size !== studentIds.length) throw AppError.badRequest("Attendance records must contain each student only once");
@@ -97,71 +96,55 @@ export async function getAttendance(req: Request, res: Response, next: NextFunct
   } catch (error) { next(error); }
 }
 
+async function writeRegister(req: Request, entry: any, session: mongoose.ClientSession, source = "direct-re-mark") {
+  const { schoolId, date, records } = await validateAttendanceEntry(req, entry, session);
+  const key = { schoolId, date, classId: entry.classId, sectionId: entry.sectionId };
+  const actor = new Types.ObjectId(req.user!.userId);
+  let attendance = await Attendance.findOne(key).session(session);
+  const corrected = Boolean(attendance);
+  const before = attendance?.toObject().records;
+  if (attendance) {
+    assertAttendanceCorrectionAccess(req, attendance.lifecycle);
+    attendance.records = records;
+    attendance.markedBy = actor;
+    attendance.lifecycle = "CORRECTED";
+    const now = new Date();
+    attendance.corrections.push({ requestedBy: actor, requestedAt: now, reason: source, correctedBy: actor, correctedAt: now });
+    await attendance.save({ session });
+  } else {
+    [attendance] = await Attendance.create([{ ...key, markedBy: actor, records }], { session });
+  }
+  await createAuditLog({
+    schoolId, userId: req.user!.userId, action: corrected ? "CORRECT" : "CREATE",
+    entity: "Attendance", entityId: attendance._id.toString(), session,
+    before: before ? { records: before } : undefined,
+    after: { ...key, recordsCount: records.length, records: attendance.records, lifecycle: attendance.lifecycle, source },
+  });
+  await enqueueAttendanceNotifications(attendance, session);
+  return { attendance, corrected };
+}
+
 export async function markAttendance(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = req.validatedBody as any;
-    const schoolId = getTenantId(req);
-    const schoolObjectId = new Types.ObjectId(schoolId);
-    const date = parseCalendarDate(String(data.date));
-    await assertAttendanceDateInCurrentAcademicYear(schoolObjectId, date);
-    await assertTeacherClassAccess(req, data.classId);
-    const [cls, section] = await Promise.all([Class.findOne({ _id: data.classId, schoolId }).select("_id"), Section.findOne({ _id: data.sectionId, classId: data.classId, schoolId }).select("_id")]);
-    if (!cls || !section) throw AppError.notFound("Class or section not found");
-    const studentIds = data.records.map((record: any) => record.studentId);
-    if (new Set(studentIds).size !== studentIds.length) throw AppError.badRequest("Attendance records must contain each student only once");
-    const studentCount = await Student.countDocuments({ _id: { $in: studentIds }, classId: data.classId, sectionId: data.sectionId, schoolId, status: "active" });
-    if (studentCount !== studentIds.length) throw AppError.badRequest("Attendance records must only contain active students in this class and section");
-    const records = data.records.map((r: any) => ({ ...r, studentId: new Types.ObjectId(r.studentId) }));
-    const existing = await Attendance.findOne({ date, classId: data.classId, sectionId: data.sectionId, schoolId });
-    if (existing) {
-      await assertAttendanceCorrectionAccess(req);
-      const before = existing.records.map((record) => ({ studentId: record.studentId.toString(), status: record.status, remark: record.remark }));
-      existing.records = records; existing.markedBy = new Types.ObjectId(req.user!.userId); existing.lifecycle = "CORRECTED";
-      existing.corrections.push({ requestedBy: new Types.ObjectId(req.user!.userId), requestedAt: new Date(), reason: "direct-re-mark", correctedBy: new Types.ObjectId(req.user!.userId), correctedAt: new Date() });
-      await existing.save();
-      await createAuditLog({ schoolId, userId: req.user!.userId, action: "CORRECT", entity: "Attendance", entityId: existing._id.toString(), before: { records: before }, after: { records: existing.records, lifecycle: existing.lifecycle } });
-      void enqueueAttendanceNotifications(existing).catch(() => undefined);
-      return res.json({ attendance: existing, corrected: true });
-    }
-    const attendance = await Attendance.create({ ...data, records, date, schoolId, markedBy: new Types.ObjectId(req.user!.userId) });
-    await createAuditLog({ schoolId, userId: req.user!.userId, action: "CREATE", entity: "Attendance", entityId: attendance._id.toString(), after: { recordsCount: data.records.length, date: date.toISOString(), classId: data.classId, sectionId: data.sectionId } });
-    void enqueueAttendanceNotifications(attendance).catch(() => undefined);
-    res.status(201).json({ attendance, corrected: false });
+    const result = await mongoose.connection.transaction(session => writeRegister(req, req.validatedBody, session));
+    res.status(result.corrected ? 200 : 201).json(result);
   } catch (error) { next(error); }
 }
 
 export async function bulkMarkAttendance(req: Request, res: Response, next: NextFunction) {
-  const session = await mongoose.startSession();
   try {
-    const data = req.validatedBody as any;
-    const prepared: Array<{ entry: any; schoolId: string; date: Date; records: any[] }> = [];
-    for (const entry of data.entries) prepared.push({ entry, ...(await validateAttendanceEntry(req, entry, session)) });
-    const results: Array<{ date: string; classId: string; sectionId: string; corrected: boolean }> = [];
-    const persistedAttendance: any[] = [];
-    await session.withTransaction(async () => {
-      for (const item of prepared) {
-        const { entry, schoolId, date, records } = item;
-        let attendance = await Attendance.findOne({ date, classId: entry.classId, sectionId: entry.sectionId, schoolId }).session(session);
-        const corrected = Boolean(attendance);
-        if (attendance) {
-          await assertAttendanceCorrectionAccess(req);
-          const before = attendance.records.map((record) => ({ studentId: record.studentId.toString(), status: record.status, remark: record.remark }));
-          attendance.records = records; attendance.markedBy = new Types.ObjectId(req.user!.userId); attendance.lifecycle = "CORRECTED";
-          attendance.corrections.push({ requestedBy: new Types.ObjectId(req.user!.userId), requestedAt: new Date(), reason: "direct-re-mark", correctedBy: new Types.ObjectId(req.user!.userId), correctedAt: new Date() });
-          await attendance.save({ session });
-          await createAuditLog({ schoolId, userId: req.user!.userId, action: "CORRECT", entity: "Attendance", entityId: attendance._id.toString(), before: { records: before }, after: { records: attendance.records, lifecycle: attendance.lifecycle }, session });
-        } else {
-          [attendance] = await Attendance.create([{ ...entry, records, date, schoolId, markedBy: new Types.ObjectId(req.user!.userId) }], { session });
-          await createAuditLog({ schoolId, userId: req.user!.userId, action: "CREATE", entity: "Attendance", entityId: attendance._id.toString(), after: { recordsCount: records.length, date: date.toISOString(), classId: entry.classId, sectionId: entry.sectionId }, session });
-        }
-        persistedAttendance.push(attendance);
-        results.push({ date: entry.date, classId: entry.classId, sectionId: entry.sectionId, corrected });
-      }
+    const { entries } = req.validatedBody as any;
+    const writes = await mongoose.connection.transaction(async session => {
+      const results = [];
+      for (const entry of entries) results.push(await writeRegister(req, entry, session));
+      return results;
     });
-    for (const attendance of persistedAttendance) void enqueueAttendanceNotifications(attendance).catch(() => undefined);
-    res.status(200).json({ results, count: results.length });
+    const results = writes.map(({ corrected }, index) => {
+      const { date, classId, sectionId } = entries[index];
+      return { date, classId, sectionId, corrected };
+    });
+    res.json({ results, count: results.length });
   } catch (error) { next(error); }
-  finally { await session.endSession(); }
 }
 
 export async function importAttendanceSpreadsheet(req: MulterRequest, res: Response, next: NextFunction) {
@@ -242,35 +225,9 @@ export async function importAttendanceSpreadsheet(req: MulterRequest, res: Respo
     }
     if (validationErrors.length) return res.status(400).json({ error: "Attendance import validation failed", code: "VALIDATION_ERROR", errors: validationErrors });
 
-    const persistedAttendance: any[] = [];
     await session.withTransaction(async () => {
-      const existingByKey = new Map<string, any>();
-      for (const entry of prepared) {
-        const date = parseCalendarDate(entry.date);
-        const existing = await Attendance.findOne({ schoolId, date, classId: entry.classId, sectionId: entry.sectionId }).session(session);
-        if (existing) existingByKey.set(`${entry.date}|${entry.classId}|${entry.sectionId}`, existing);
-      }
-      for (const entry of prepared) {
-        const date = parseCalendarDate(entry.date);
-        const key = `${entry.date}|${entry.classId}|${entry.sectionId}`;
-        const existing = existingByKey.get(key);
-        if (existing) {
-          await assertAttendanceCorrectionAccess(req);
-          const before = existing.records.map((record: any) => ({ studentId: record.studentId.toString(), status: record.status, remark: record.remark }));
-          existing.records = entry.records.map((record: any) => ({ ...record, studentId: new Types.ObjectId(record.studentId) }));
-          existing.markedBy = new Types.ObjectId(req.user!.userId); existing.lifecycle = "CORRECTED";
-          existing.corrections.push({ requestedBy: new Types.ObjectId(req.user!.userId), requestedAt: new Date(), reason: "spreadsheet-import-re-mark", correctedBy: new Types.ObjectId(req.user!.userId), correctedAt: new Date() });
-          await existing.save({ session });
-          await createAuditLog({ schoolId, userId: req.user!.userId, action: "CORRECT", entity: "Attendance", entityId: existing._id.toString(), before: { records: before }, after: { records: existing.records, lifecycle: existing.lifecycle, source: "spreadsheet-import" }, session });
-          persistedAttendance.push(existing);
-        } else {
-          const [attendance] = await Attendance.create([{ date, classId: entry.classId, sectionId: entry.sectionId, schoolId, markedBy: new Types.ObjectId(req.user!.userId), records: entry.records.map((record: any) => ({ ...record, studentId: new Types.ObjectId(record.studentId) })) }], { session });
-          await createAuditLog({ schoolId, userId: req.user!.userId, action: "CREATE", entity: "Attendance", entityId: attendance._id.toString(), after: { recordsCount: entry.records.length, date: date.toISOString(), classId: entry.classId, sectionId: entry.sectionId, source: "spreadsheet-import" }, session });
-          persistedAttendance.push(attendance);
-        }
-      }
+      for (const entry of prepared) await writeRegister(req, entry, session, "spreadsheet-import-re-mark");
     });
-    for (const attendance of persistedAttendance) void enqueueAttendanceNotifications(attendance).catch(() => undefined);
     return res.status(200).json({ imported: prepared.length, errors: [] });
   } catch (error) {
     next(error);
@@ -314,7 +271,7 @@ export async function getStudentAttendance(req: Request, res: Response, next: Ne
     if (req.user!.role === UserRole.TEACHER && student.classId) await assertTeacherClassAccess(req, student.classId.toString());
     const dbQuery: any = { schoolId, "records.studentId": new Types.ObjectId(id) };
     if (startDate || endDate) { dbQuery.date = {}; if (startDate) dbQuery.date.$gte = parseCalendarDate(String(startDate)); if (endDate) dbQuery.date.$lt = addCalendarDays(parseCalendarDate(String(endDate)), 1); }
-    const attendance = await Attendance.find(dbQuery).sort({ date: -1 }).lean();
+    const attendance = await Attendance.find(dbQuery).select({ date: 1, classId: 1, sectionId: 1, schoolId: 1, lifecycle: 1, markedBy: 1, records: { $elemMatch: { studentId: new Types.ObjectId(id) } } }).sort({ date: -1 }).lean();
     const summary = { present: 0, absent: 0, late: 0, halfDay: 0, onLeave: 0 };
     attendance.forEach((a) => { const record = a.records.find((r) => r.studentId.toString() === id); if (!record) return; const key = attendanceSummaryKey(record.status as string); if (key) summary[key]++; });
     res.json({ attendance, summary });
@@ -337,11 +294,11 @@ export async function getMonthlyAttendanceReport(req: Request, res: Response, ne
     if (!academicYear) throw AppError.conflict("Current academic year could not be resolved");
     const academicStart = calendarDayStart(academicYear.startDate);
     const academicEnd = calendarDayStart(academicYear.endDate);
-    if (startDate < academicStart || startDate >= academicEnd) throw AppError.badRequest("Attendance report must fall within the current academic year");
+    if (endDate <= academicStart || startDate > academicEnd) throw AppError.badRequest("Attendance report must fall within the current academic year");
     const section = await Section.findOne({ _id: sectionId, classId, schoolId }).select("_id");
     if (!section) throw AppError.notFound("Class or section not found");
     const students = await Student.find({ classId, sectionId, schoolId, status: "active" }).lean();
-    const attendance = await Attendance.find({ classId, sectionId, schoolId, date: { $gte: startDate, $lt: endDate } }).lean();
+    const attendance = await Attendance.find({ classId, sectionId, schoolId, date: { $gte: new Date(Math.max(+startDate, +academicStart)), $lt: new Date(Math.min(+endDate, +addCalendarDays(academicEnd, 1))) } }).sort({ date: 1 }).lean();
     const report = students.map((student: any) => { const studentAttendance = attendance.map((a) => a.records.find((r) => r.studentId.toString() === student._id.toString())?.status ?? null); const counts = { present: 0, absent: 0, late: 0, halfDay: 0, onLeave: 0 }; studentAttendance.forEach((status) => { if (!status) return; const key = attendanceSummaryKey(status as string); if (key) counts[key]++; }); return { studentId: student._id, admissionNo: student.admissionNo, name: `${student.firstName} ${student.lastName}`, attendance: studentAttendance, counts }; });
     res.json({ report, month: numericMonth, year: numericYear, academicYear: academicYear.name });
   } catch (error) { next(error); }

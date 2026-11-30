@@ -15,12 +15,12 @@ export const CreateFeeItemSchema = z.object({
   feeId: ObjectIdSchema,
   feeHeadId: ObjectIdSchema,
   label: z.string().trim().min(1).max(100),
-  amount: z.number().min(0),
+  amount: z.number().min(0).multipleOf(0.01),
   dueDate: z.string().datetime().optional()
 });
 export const FeeItemAdjustmentSchema = z.object({
   type: z.enum(["discount", "waiver", "surcharge", "amount_override"]),
-  amount: z.number().min(0).optional(),
+  amount: z.number().min(0).multipleOf(0.01).optional(),
   percent: z.number().min(0).max(100).optional(),
   reason: z.string().trim().min(3).max(500)
 }).superRefine((value, ctx) => {

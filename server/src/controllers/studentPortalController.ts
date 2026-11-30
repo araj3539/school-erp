@@ -1,3 +1,4 @@
+import { studentAttendanceCredit } from "../services/attendanceSummary.js";
 import { Request, Response, NextFunction } from "express";
 import { AcademicYear, Attendance, Exam, ExamResult, Fee, Homework, Notice, Student, Timetable } from "../models/index.js";
 import { AppError } from "../utils/errors.js";
@@ -33,7 +34,7 @@ export async function getStudentWorkspace(req: Request, res: Response, next: Nex
     const [todayClasses, attendance, homework, exams, results, fees, notices] = await Promise.all([
       Timetable.find({ schoolId, academicYearId: academicYear._id, classId: student.classId, ...sectionScope, dayOfWeek: todayDay })
         .populate("subjectId teacherId sectionId").sort({ startTime: 1 }).limit(8).lean(),
-      Attendance.find({ schoolId, classId: student.classId, ...(student.sectionId ? { sectionId: student.sectionId } : {}), "records.studentId": student._id })
+      Attendance.find({ schoolId, "records.studentId": student._id })
         .select("date records").sort({ date: -1 }).limit(30).lean(),
       Homework.find({ schoolId, academicYearId: academicYear._id, classId: student.classId, ...sectionScope, dueDate: homeworkDueRange })
         .populate("subjectId sectionId").sort({ dueDate: 1 }).limit(8).lean(),
@@ -51,7 +52,7 @@ export async function getStudentWorkspace(req: Request, res: Response, next: Nex
 
     attendance.forEach((row: any) => { row.records = (row.records as any[]).filter((record: any) => record.studentId.toString() === student._id.toString()); });
 
-    const present = attendance.reduce((sum: number, row: any) => sum + (row.records.some((record: any) => record.studentId.toString() === student._id.toString() && record.status === "present") ? 1 : 0), 0);
+    const present = studentAttendanceCredit(attendance, student._id);
     const feeNow = new Date();
     const mappedFees = fees.map((fee: any) => ({ ...fee, status: computeEffectiveFeeStatus(fee.status, fee.feeStructureId?.dueDate, fee.balance, feeNow) }));
     const feeSummary = mappedFees.reduce((summary: { totalDue: number; paid: number; balance: number; overdue: number }, fee: any) => {
