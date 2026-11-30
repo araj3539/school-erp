@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CreateStudentSchema, CreateTeacherSchema, CreateClassSchema, CreateSchoolSchema, LoginSchema, ObjectIdSchema, MarkAttendanceSchema } from "./index.js";
+import { CreateStudentSchema, CreateTeacherSchema, UpdateTeacherSchema, CreateClassSchema, CreateSchoolSchema, LoginSchema, ObjectIdSchema, MarkAttendanceSchema } from "./index.js";
 
 describe("Shared Schemas", () => {
   describe("ObjectIdSchema", () => {
@@ -73,6 +73,22 @@ describe("Shared Schemas", () => {
     it("should validate valid teacher data", () => {
       const result = CreateTeacherSchema.safeParse(validTeacher);
       expect(result.success).toBe(true);
+    });
+
+    it.each(["2020-01-15", "2024-02-29"])("accepts the date picker value %s on create and update", joiningDate => {
+      const expected = joiningDate + "T00:00:00.000Z";
+      expect(CreateTeacherSchema.parse({ ...validTeacher, joiningDate }).joiningDate).toBe(expected);
+      expect(UpdateTeacherSchema.parse({ joiningDate }).joiningDate).toBe(expected);
+    });
+
+    it("preserves existing timestamps and accepts updates that omit the joining date", () => {
+      const joiningDate = "2020-01-15T14:30:00.000Z";
+      expect(UpdateTeacherSchema.parse({ joiningDate }).joiningDate).toBe(joiningDate);
+      expect(UpdateTeacherSchema.parse({ firstName: "Jane" })).toEqual({ firstName: "Jane" });
+    });
+
+    it.each(["", "2025-02-29", "15/01/2020"])("rejects an invalid joining date %j", joiningDate => {
+      expect(UpdateTeacherSchema.safeParse({ joiningDate }).success).toBe(false);
     });
 
     it("should reject invalid email", () => {
