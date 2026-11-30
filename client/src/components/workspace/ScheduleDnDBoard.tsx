@@ -78,6 +78,7 @@ function DragEntry({
           <p className="font-mono text-sm font-extrabold tabular-nums text-slate-950">
             {item.startTime} � {item.endTime}
           </p>
+          {item.conflicts?.length > 0 && <p className="mb-1 rounded bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Overlap in this view: {item.conflicts.join(", ")}</p>}
           {item.periodLabel && (
             <p className="mt-1 text-xs text-slate-500">{item.periodLabel}</p>
           )}

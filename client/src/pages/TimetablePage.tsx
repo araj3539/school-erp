@@ -131,15 +131,28 @@ export default function TimetablePage() {
     },
   });
   const entries = timetableData?.data || [];
-  const grouped = useMemo(
-    () =>
-      DAYS.map((name, index) => ({
-        name,
-        day: index + 1,
-        entries: entries.filter((item: any) => item.dayOfWeek === index + 1),
-      })),
-    [entries],
-  );
+  const grouped = useMemo(() => DAYS.map((name, index) => {
+    const periods = entries.filter(item => item.dayOfWeek === index + 1);
+    const issues = new Map<string, Set<string>>();
+    const id = (ref: any) => ref?._id ?? ref;
+    for (let i = 0; i < periods.length; i++) {
+      const first = periods[i];
+      for (let j = i + 1; j < periods.length; j++) {
+        const second = periods[j];
+        // The timetable API sorts each day by start time.
+        if (second.startTime >= first.endTime) break;
+        if (id(first.academicYearId) !== id(second.academicYearId)) continue;
+        const labels = [];
+        if (first.teacherId && id(first.teacherId) === id(second.teacherId)) labels.push("Teacher");
+        if (first.roomNumber && first.roomNumber.toLowerCase() === second.roomNumber?.toLowerCase()) labels.push("Room");
+        if (first.classId && id(first.classId) === id(second.classId) && (!first.sectionId || !second.sectionId || id(first.sectionId) === id(second.sectionId))) labels.push("Class");
+        for (const period of [first, second]) {
+          if (labels.length) issues.set(period._id, new Set([...(issues.get(period._id) ?? []), ...labels]));
+        }
+      }
+    }
+    return { name, day: index + 1, entries: periods.map(item => ({ ...item, conflicts: [...(issues.get(item._id) ?? [])] })) };
+  }), [entries]);
   const closeModal = () => {
     setModalOpen(false);
     setEditingId(null);
