@@ -1,5 +1,6 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { localCalendarDate } from "../utils";
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
@@ -52,7 +53,15 @@ export default function StudentsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useEffect(() => {
+    if (location.state?.openAdmission) {
+      setIsModalOpen(true);
+      navigate(location.pathname + location.search + location.hash, { replace: true, state: null });
+    }
+  }, [location, navigate]);
   const [editingStudent, setEditingStudent] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { formatCurrency } from "../utils/index.js";
 import { useQuery } from "@tanstack/react-query";
@@ -69,6 +70,7 @@ function StatCard({
 }
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const { data, isLoading, isError: hasError } = useQuery({
     queryKey: ["dashboard", "stats"],
     queryFn: async () => (await api.get<{
@@ -161,7 +163,7 @@ export default function DashboardPage() {
               <p className="text-sm text-slate-600 mb-6 leading-relaxed">
                 Collect admission details, assign class & section, and generate student ID instantly.
               </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full">
+              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/students", { state: { openAdmission: true } })}>
                 Add Student <ArrowUpRight className="ml-2 h-3 w-3" />
               </PremiumButton>
             </PremiumCardContent>
@@ -179,7 +181,7 @@ export default function DashboardPage() {
               <p className="text-sm text-slate-600 mb-6 leading-relaxed">
                 Select class & section, mark present/absent for each student, and save in one click.
               </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full">
+              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/attendance")}>
                 Mark Attendance <ArrowUpRight className="ml-2 h-3 w-3" />
               </PremiumButton>
             </PremiumCardContent>
@@ -197,7 +199,7 @@ export default function DashboardPage() {
               <p className="text-sm text-slate-600 mb-6 leading-relaxed">
                 View outstanding fees, record payments, and generate receipts for parents.
               </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full">
+              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/fees")}>
                 Manage Fees <ArrowUpRight className="ml-2 h-3 w-3" />
               </PremiumButton>
             </PremiumCardContent>
