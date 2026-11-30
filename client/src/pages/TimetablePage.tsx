@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Plus, Save } from "lucide-react";
+import { Plus, Save } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
@@ -11,47 +11,518 @@ import { useAuth } from "../hooks";
 import { ScheduleDnDBoard } from "../components/workspace/ScheduleDnDBoard";
 import { useUIStore } from "../store/uiStore";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-type TimetableForm = { academicYearId: string; classId: string; sectionId: string; subjectId: string; teacherId: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber: string; periodLabel: string; };
-const EMPTY_FORM: TimetableForm = { academicYearId: "", classId: "", sectionId: "", subjectId: "", teacherId: "", dayOfWeek: "1", startTime: "09:00", endTime: "09:45", roomNumber: "", periodLabel: "Period 1" };
+const DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+type TimetableForm = {
+  academicYearId: string;
+  classId: string;
+  sectionId: string;
+  subjectId: string;
+  teacherId: string;
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+  roomNumber: string;
+  periodLabel: string;
+};
+const EMPTY_FORM: TimetableForm = {
+  academicYearId: "",
+  classId: "",
+  sectionId: "",
+  subjectId: "",
+  teacherId: "",
+  dayOfWeek: "1",
+  startTime: "09:00",
+  endTime: "09:45",
+  roomNumber: "",
+  periodLabel: "Period 1",
+};
+
+async function loadPages(
+  path: string,
+  filters = new URLSearchParams(),
+  signal?: AbortSignal,
+) {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams(filters);
+    params.set("limit", "100");
+    params.set("page", String(page));
+    const { data } = await api.get(path, { params, signal });
+    rows.push(...data.data);
+    if (page >= data.pagination.totalPages) return { data: rows };
+  }
+}
 
 export default function TimetablePage() {
   const queryClient = useQueryClient();
   const { user, hasPermission } = useAuth();
   const canWrite = hasPermission("timetable:write");
-  const [academicYearId, setAcademicYearId] = useState(""); const [classId, setClassId] = useState(""); const [sectionId, setSectionId] = useState(""); const [teacherId, setTeacherId] = useState(""); const [dayOfWeek, setDayOfWeek] = useState("");
-  const [modalOpen, setModalOpen] = useState(false); const [editingId, setEditingId] = useState<string | null>(null); const [form, setForm] = useState<TimetableForm>(EMPTY_FORM);
-  const { data: years } = useQuery({ queryKey: ["academicYears", "timetable"], queryFn: async () => (await api.get("/academic-years")).data });
-  const { data: classes } = useQuery({ queryKey: ["classes", "timetable"], enabled: canWrite, queryFn: async () => (await api.get("/academics/classes?limit=100")).data });
-  const { data: filterSections } = useQuery({ queryKey: ["sections", "timetable-filter", classId], enabled: canWrite && !!classId, queryFn: async () => (await api.get(`/academics/sections?classId=${classId}`)).data });
-  const { data: formSections } = useQuery({ queryKey: ["sections", "timetable-form", form.classId], enabled: canWrite && !!form.classId, queryFn: async () => (await api.get(`/academics/sections?classId=${form.classId}`)).data });
-  const { data: subjects } = useQuery({ queryKey: ["subjects", "timetable", form.classId], enabled: canWrite && !!form.classId, queryFn: async () => (await api.get(`/academics/subjects?classId=${form.classId}`)).data });
-  const { data: teachers } = useQuery({ queryKey: ["teachers", "timetable"], enabled: canWrite, queryFn: async () => (await api.get("/teachers?limit=100&status=active")).data });
-  const { data: timetableData, isLoading } = useQuery({ queryKey: ["timetable", academicYearId, classId, sectionId, teacherId, dayOfWeek], queryFn: async () => { const params = new URLSearchParams({ limit: "100" }); if (academicYearId) params.set("academicYearId", academicYearId); if (classId) params.set("classId", classId); if (sectionId) params.set("sectionId", sectionId); if (teacherId) params.set("teacherId", teacherId); if (dayOfWeek) params.set("dayOfWeek", dayOfWeek); return (await api.get(`/timetable?${params}`)).data; } });
+  const [academicYearId, setAcademicYearId] = useState("");
+  const [classId, setClassId] = useState("");
+  const [sectionId, setSectionId] = useState("");
+  const [teacherId, setTeacherId] = useState("");
+  const [dayOfWeek, setDayOfWeek] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<TimetableForm>(EMPTY_FORM);
+  const { data: years } = useQuery({
+    queryKey: ["academicYears", "timetable"],
+    queryFn: async () => (await api.get("/academic-years")).data,
+  });
+  const { data: classes } = useQuery({
+    queryKey: ["classes", "timetable"],
+    enabled: canWrite,
+    queryFn: ({ signal }) => loadPages("/academics/classes", undefined, signal),
+  });
+  const { data: filterSections } = useQuery({
+    queryKey: ["sections", "timetable-filter", classId],
+    enabled: canWrite && !!classId,
+    queryFn: async () =>
+      (await api.get(`/academics/sections?classId=${classId}`)).data,
+  });
+  const { data: formSections } = useQuery({
+    queryKey: ["sections", "timetable-form", form.classId],
+    enabled: canWrite && !!form.classId,
+    queryFn: async () =>
+      (await api.get(`/academics/sections?classId=${form.classId}`)).data,
+  });
+  const { data: subjects } = useQuery({
+    queryKey: ["subjects", "timetable", form.classId],
+    enabled: canWrite && !!form.classId,
+    queryFn: async () =>
+      (await api.get(`/academics/subjects?classId=${form.classId}`)).data,
+  });
+  const { data: teachers } = useQuery({
+    queryKey: ["teachers", "timetable"],
+    enabled: canWrite,
+    queryFn: ({ signal }) =>
+      loadPages("/teachers", new URLSearchParams({ status: "active" }), signal),
+  });
+  const {
+    data: timetableData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: [
+      "timetable",
+      academicYearId,
+      classId,
+      sectionId,
+      teacherId,
+      dayOfWeek,
+    ],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ limit: "100" });
+      if (academicYearId) params.set("academicYearId", academicYearId);
+      if (classId) params.set("classId", classId);
+      if (sectionId) params.set("sectionId", sectionId);
+      if (teacherId) params.set("teacherId", teacherId);
+      if (dayOfWeek) params.set("dayOfWeek", dayOfWeek);
+      return loadPages("/timetable", params, signal);
+    },
+  });
   const entries = timetableData?.data || [];
-  const grouped = useMemo(() => DAYS.map((name, index) => ({ name, day: index + 1, entries: entries.filter((item: any) => item.dayOfWeek === index + 1) })), [entries]);
-  const closeModal = () => { setModalOpen(false); setEditingId(null); setForm(EMPTY_FORM); };
-  const createMutation = useMutation({ mutationFn: (payload: TimetableForm) => api.post("/timetable", { ...payload, sectionId: payload.sectionId || undefined, roomNumber: payload.roomNumber || undefined, periodLabel: payload.periodLabel || undefined, dayOfWeek: Number(payload.dayOfWeek) }), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["timetable"] }); closeModal(); } });
-  const updateMutation = useMutation({ mutationFn: ({ id, payload }: { id: string; payload: TimetableForm }) => api.patch(`/timetable/${id}`, { ...payload, sectionId: payload.sectionId || undefined, roomNumber: payload.roomNumber || undefined, periodLabel: payload.periodLabel || undefined, dayOfWeek: Number(payload.dayOfWeek) }), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["timetable"] }); closeModal(); } });
-  const deleteMutation = useMutation({ mutationFn: (id: string) => api.delete(`/timetable/${id}`), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["timetable"] }) });
-  const openCreate = () => { setEditingId(null); setForm({ ...EMPTY_FORM, academicYearId: academicYearId || years?.data?.find((year: any) => year.isCurrent)?._id || "", classId: classId || "", dayOfWeek: dayOfWeek || "1" }); setModalOpen(true); };
-  const openEdit = (item: any) => { setEditingId(item._id); setForm({ academicYearId: item.academicYearId?._id || item.academicYearId || "", classId: item.classId?._id || item.classId || "", sectionId: item.sectionId?._id || item.sectionId || "", subjectId: item.subjectId?._id || item.subjectId || "", teacherId: item.teacherId?._id || item.teacherId || "", dayOfWeek: String(item.dayOfWeek), startTime: item.startTime, endTime: item.endTime, roomNumber: item.roomNumber || "", periodLabel: item.periodLabel || "" }); setModalOpen(true); };
-  const saveEntry = () => { if (!form.academicYearId || !form.classId || !form.subjectId || !form.teacherId || !form.startTime || !form.endTime) return; if (editingId) updateMutation.mutate({ id: editingId, payload: form }); else createMutation.mutate(form); };
-  const title = user?.role === "student" ? "My timetable" : user?.role === "teacher" ? "My teaching timetable" : "Timetable";
+  const grouped = useMemo(
+    () =>
+      DAYS.map((name, index) => ({
+        name,
+        day: index + 1,
+        entries: entries.filter((item: any) => item.dayOfWeek === index + 1),
+      })),
+    [entries],
+  );
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  };
+  const createMutation = useMutation({
+    mutationFn: (payload: TimetableForm) =>
+      api.post("/timetable", {
+        ...payload,
+        sectionId: payload.sectionId || undefined,
+        roomNumber: payload.roomNumber || undefined,
+        periodLabel: payload.periodLabel || undefined,
+        dayOfWeek: Number(payload.dayOfWeek),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["timetable"] });
+      closeModal();
+    },
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: TimetableForm }) =>
+      api.patch(`/timetable/${id}`, {
+        ...payload,
+        sectionId: payload.sectionId || null,
+        roomNumber: payload.roomNumber,
+        periodLabel: payload.periodLabel,
+        dayOfWeek: Number(payload.dayOfWeek),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["timetable"] });
+      closeModal();
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/timetable/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["timetable"] }),
+  });
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({
+      ...EMPTY_FORM,
+      academicYearId:
+        academicYearId ||
+        years?.data?.find((year: any) => year.isCurrent)?._id ||
+        "",
+      classId,
+      sectionId,
+      teacherId,
+      dayOfWeek: dayOfWeek || "1",
+    });
+    createMutation.reset();
+    updateMutation.reset();
+    setModalOpen(true);
+  };
+  const openEdit = (item: any) => {
+    setEditingId(item._id);
+    setForm({
+      academicYearId: item.academicYearId?._id || item.academicYearId || "",
+      classId: item.classId?._id || item.classId || "",
+      sectionId: item.sectionId?._id || item.sectionId || "",
+      subjectId: item.subjectId?._id || item.subjectId || "",
+      teacherId: item.teacherId?._id || item.teacherId || "",
+      dayOfWeek: String(item.dayOfWeek),
+      startTime: item.startTime,
+      endTime: item.endTime,
+      roomNumber: item.roomNumber || "",
+      periodLabel: item.periodLabel || "",
+    });
+    createMutation.reset();
+    updateMutation.reset();
+    setModalOpen(true);
+  };
+  const formIssue =
+    !form.academicYearId || !form.classId || !form.subjectId || !form.teacherId
+      ? "Select an academic year, class, subject and teacher."
+      : !form.startTime || !form.endTime || form.startTime >= form.endTime
+        ? "Choose an end time after the start time."
+        : "";
+  const saveEntry = () => {
+    if (formIssue) return;
+    if (editingId) updateMutation.mutate({ id: editingId, payload: form });
+    else createMutation.mutate(form);
+  };
+  const title =
+    user?.role === "student"
+      ? "My timetable"
+      : user?.role === "teacher"
+        ? "My teaching timetable"
+        : "Timetable";
   const saving = createMutation.isPending || updateMutation.isPending;
   const addToast = useUIStore((state) => state.addToast);
-  const moveEntry = (item: any, targetDay: number) => {
-    updateMutation.mutate({ id: item._id, payload: { academicYearId: item.academicYearId?._id || item.academicYearId || "", classId: item.classId?._id || item.classId || "", sectionId: item.sectionId?._id || item.sectionId || "", subjectId: item.subjectId?._id || item.subjectId || "", teacherId: item.teacherId?._id || item.teacherId || "", dayOfWeek: String(targetDay), startTime: item.startTime, endTime: item.endTime, roomNumber: item.roomNumber || "", periodLabel: item.periodLabel || "" } });
-    addToast(`Moved ${item.subjectId?.name || "period"} to ${DAYS[targetDay - 1]}.`, "success");
-  };
+  const moveMutation = useMutation({
+    mutationFn: ({ id, day }: { id: string; day: number }) =>
+      api.patch(`/timetable/${id}`, { dayOfWeek: day }),
+    onSuccess: (_, { day }) => {
+      queryClient.invalidateQueries({ queryKey: ["timetable"] });
+      addToast(`Period moved to ${DAYS[day - 1]}.`, "success");
+    },
+    onError: (e: any) =>
+      addToast(
+        e.response?.data?.error || "Unable to move this period.",
+        "error",
+      ),
+  });
+  return (
+    <div className="space-y-6 pb-8">
+      <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {isLoading
+              ? "Loading schedule�"
+              : isError
+                ? "Schedule unavailable"
+                : `${entries.length} scheduled periods`}
+          </p>
+        </div>
+        {canWrite && (
+          <Button onClick={openCreate}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add period
+          </Button>
+        )}
+      </section>
 
-  return <div className="space-y-6 pb-8">
-    <section className="relative overflow-hidden rounded-[28px] bg-slate-950 px-5 py-6 text-white shadow-[0_20px_60px_-30px_rgba(15,23,42,0.55)] sm:px-7 sm:py-8"><div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-sky-400/15 blur-3xl" /><div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"><div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300"><CalendarClock className="h-3.5 w-3.5 text-sky-300" />Weekly planning</div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">A clear weekly view of classes, teachers, rooms and periods, with focused controls for timetable management.</p></div>{canWrite && <Button onClick={openCreate} className="shrink-0 bg-white text-slate-950 hover:bg-slate-100 focus-visible:ring-white"><Plus className="mr-2 h-4 w-4" />Add period</Button>}</div></section>
+      {canWrite && (
+        <Card>
+          <CardHeader>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-600">
+                Schedule filters
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-slate-950">
+                Find the right timetable
+              </h2>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+              <Select
+                label="Academic year"
+                value={academicYearId}
+                onChange={(e) => setAcademicYearId(e.target.value)}
+              >
+                <option value="">All years</option>
+                {years?.data?.map((item: any) => (
+                  <option key={item._id} value={item._id}>
+                    {item.name}
+                    {item.isCurrent ? " (Current)" : ""}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Class"
+                value={classId}
+                onChange={(e) => {
+                  setClassId(e.target.value);
+                  setSectionId("");
+                }}
+              >
+                <option value="">All classes</option>
+                {classes?.data?.map((item: any) => (
+                  <option key={item._id} value={item._id}>
+                    {item.displayName}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Section"
+                value={sectionId}
+                onChange={(e) => setSectionId(e.target.value)}
+                disabled={!classId}
+              >
+                <option value="">All sections</option>
+                {filterSections?.data?.map((item: any) => (
+                  <option key={item._id} value={item._id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Teacher"
+                value={teacherId}
+                onChange={(e) => setTeacherId(e.target.value)}
+              >
+                <option value="">All teachers</option>
+                {teachers?.data?.map((item: any) => (
+                  <option key={item._id} value={item._id}>
+                    {item.firstName} {item.lastName}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Day"
+                value={dayOfWeek}
+                onChange={(e) => setDayOfWeek(e.target.value)}
+              >
+                <option value="">All days</option>
+                {DAYS.map((day, i) => (
+                  <option key={day} value={i + 1}>
+                    {day}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-    {canWrite && <Card><CardHeader><div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-600">Schedule filters</p><h2 className="mt-1 text-lg font-bold text-slate-950">Find the right timetable</h2></div></CardHeader><CardContent><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"><Select label="Academic year" value={academicYearId} onChange={(e) => setAcademicYearId(e.target.value)}><option value="">All years</option>{years?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.name}{item.isCurrent ? " (Current)" : ""}</option>)}</Select><Select label="Class" value={classId} onChange={(e) => { setClassId(e.target.value); setSectionId(""); }}><option value="">All classes</option>{classes?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.displayName}</option>)}</Select><Select label="Section" value={sectionId} onChange={(e) => setSectionId(e.target.value)} disabled={!classId}><option value="">All sections</option>{filterSections?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.name}</option>)}</Select><Select label="Teacher" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}><option value="">All teachers</option>{teachers?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.firstName} {item.lastName}</option>)}</Select><Select label="Day" value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}><option value="">All days</option>{DAYS.map((day, i) => <option key={day} value={i + 1}>{day}</option>)}</Select></div></CardContent></Card>}
+      {isError ? (
+        <div role="alert">
+          Unable to load the timetable.{" "}
+          <Button onClick={() => refetch()}>Retry</Button>
+        </div>
+      ) : (
+        <ScheduleDnDBoard
+          loading={isLoading}
+          grouped={grouped.filter(
+            (day) => !dayOfWeek || Number(dayOfWeek) === day.day,
+          )}
+          enabled={
+            canWrite && !moveMutation.isPending && !deleteMutation.isPending
+          }
+          onMove={(item, day) => moveMutation.mutate({ id: item._id, day })}
+          onEdit={openEdit}
+          onDelete={(item) => {
+            if (window.confirm("Delete this timetable period?"))
+              deleteMutation.mutate(item._id, {
+                onError: () =>
+                  addToast("Unable to delete this period.", "error"),
+              });
+          }}
+        />
+      )}
 
-    <ScheduleDnDBoard loading={isLoading} grouped={grouped.filter((day) => !dayOfWeek || Number(dayOfWeek) === day.day)} enabled={canWrite} onMove={moveEntry} onEdit={openEdit} onDelete={(item) => { if (window.confirm("Delete this timetable period?")) deleteMutation.mutate(item._id); }} />
-
-    <Modal isOpen={modalOpen} onClose={closeModal} title={editingId ? "Edit timetable period" : "Add timetable period"} size="lg"><div className="space-y-5"><div className="grid gap-4 md:grid-cols-2"><Select label="Academic year" value={form.academicYearId} onChange={(e) => setForm({ ...form, academicYearId: e.target.value })}><option value="">Select academic year</option>{years?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.name}</option>)}</Select><Select label="Day" value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}>{DAYS.map((day, i) => <option key={day} value={i + 1}>{day}</option>)}</Select><Select label="Class" value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value, sectionId: "", subjectId: "" })}><option value="">Select class</option>{classes?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.displayName}</option>)}</Select><Select label="Section (optional)" value={form.sectionId} onChange={(e) => setForm({ ...form, sectionId: e.target.value })} disabled={!form.classId}><option value="">All sections</option>{formSections?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.name}</option>)}</Select><Select label="Subject" value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })} disabled={!form.classId}><option value="">Select subject</option>{subjects?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.name}</option>)}</Select><Select label="Teacher" value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}><option value="">Select teacher</option>{teachers?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.firstName} {item.lastName}</option>)}</Select><Input label="Start time" type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} /><Input label="End time" type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} /><Input label="Period label (optional)" value={form.periodLabel} onChange={(e) => setForm({ ...form, periodLabel: e.target.value })} placeholder="Period 1" /><Input label="Room (optional)" value={form.roomNumber} onChange={(e) => setForm({ ...form, roomNumber: e.target.value })} placeholder="Room 101" /></div><div className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-600">The server checks class, teacher and room overlaps before saving.</div>{(createMutation.isError || updateMutation.isError) && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">Unable to save this period. Check the selected assignments and time range, then try again.</p>}<div className="flex justify-end gap-2 border-t border-slate-200 pt-4"><Button variant="secondary" onClick={closeModal}>Cancel</Button><Button onClick={saveEntry} disabled={saving}><Save className="mr-2 h-4 w-4" />{saving ? "Saving..." : editingId ? "Update period" : "Save period"}</Button></div></div></Modal>
-  </div>;
+      <Modal
+        isOpen={modalOpen}
+        onClose={closeModal}
+        title={editingId ? "Edit timetable period" : "Add timetable period"}
+        size="lg"
+      >
+        <div className="space-y-5">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Select
+              label="Academic year"
+              value={form.academicYearId}
+              onChange={(e) =>
+                setForm({ ...form, academicYearId: e.target.value })
+              }
+            >
+              <option value="">Select academic year</option>
+              {years?.data?.map((item: any) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Day"
+              value={form.dayOfWeek}
+              onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}
+            >
+              {DAYS.map((day, i) => (
+                <option key={day} value={i + 1}>
+                  {day}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Class"
+              value={form.classId}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  classId: e.target.value,
+                  sectionId: "",
+                  subjectId: "",
+                })
+              }
+            >
+              <option value="">Select class</option>
+              {classes?.data?.map((item: any) => (
+                <option key={item._id} value={item._id}>
+                  {item.displayName}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Section (optional)"
+              value={form.sectionId}
+              onChange={(e) => setForm({ ...form, sectionId: e.target.value })}
+              disabled={!form.classId}
+            >
+              <option value="">All sections</option>
+              {formSections?.data?.map((item: any) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Subject"
+              value={form.subjectId}
+              onChange={(e) => setForm({ ...form, subjectId: e.target.value })}
+              disabled={!form.classId}
+            >
+              <option value="">Select subject</option>
+              {subjects?.data?.map((item: any) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Teacher"
+              value={form.teacherId}
+              onChange={(e) => setForm({ ...form, teacherId: e.target.value })}
+            >
+              <option value="">Select teacher</option>
+              {teachers?.data?.map((item: any) => (
+                <option key={item._id} value={item._id}>
+                  {item.firstName} {item.lastName}
+                </option>
+              ))}
+            </Select>
+            <Input
+              label="Start time"
+              type="time"
+              value={form.startTime}
+              onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+            />
+            <Input
+              label="End time"
+              type="time"
+              value={form.endTime}
+              onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+            />
+            <Input
+              label="Period label (optional)"
+              value={form.periodLabel}
+              onChange={(e) =>
+                setForm({ ...form, periodLabel: e.target.value })
+              }
+              placeholder="Period 1"
+            />
+            <Input
+              label="Room (optional)"
+              value={form.roomNumber}
+              onChange={(e) => setForm({ ...form, roomNumber: e.target.value })}
+              placeholder="Room 101"
+            />
+          </div>
+          <div className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-600">
+            {formIssue ||
+              "Class, teacher and room availability will be checked when saving."}
+          </div>
+          {(createMutation.isError || updateMutation.isError) && (
+            <p
+              className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+              role="alert"
+            >
+              {((createMutation.error || updateMutation.error) as any)?.response
+                ?.data?.error ||
+                "Unable to save this period. Please try again."}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <Button variant="secondary" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button onClick={saveEntry} disabled={saving || !!formIssue}>
+              <Save className="mr-2 h-4 w-4" />
+              {saving
+                ? "Saving..."
+                : editingId
+                  ? "Update period"
+                  : "Save period"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
 }

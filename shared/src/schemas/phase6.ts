@@ -28,7 +28,7 @@ export const TimetableTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,
 const TimetableFieldsSchema = z.object({ academicYearId: ObjectIdSchema, classId: ObjectIdSchema, sectionId: ObjectIdSchema.optional(), subjectId: ObjectIdSchema, teacherId: ObjectIdSchema, dayOfWeek: TimetableDaySchema, startTime: TimetableTimeSchema, endTime: TimetableTimeSchema, roomNumber: z.string().trim().max(50).optional(), periodLabel: z.string().trim().max(50).optional() });
 const validateTimetableTime = (value: any, ctx: z.RefinementCtx) => { if (value.startTime >= value.endTime) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endTime"], message: "End time must be after start time" }); };
 export const CreateTimetableSchema = TimetableFieldsSchema.superRefine(validateTimetableTime);
-export const UpdateTimetableSchema = TimetableFieldsSchema.partial();
+export const UpdateTimetableSchema = TimetableFieldsSchema.partial().extend({ sectionId: ObjectIdSchema.nullish() });
 export const TimetableQuerySchema = PaginationSchema.extend({ academicYearId: ObjectIdSchema.optional(), classId: ObjectIdSchema.optional(), sectionId: ObjectIdSchema.optional(), teacherId: ObjectIdSchema.optional(), dayOfWeek: z.coerce.number().int().min(1).max(7).optional() });
 
 export type HomeworkAttachment = z.infer<typeof HomeworkAttachmentSchema>;
