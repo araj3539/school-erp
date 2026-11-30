@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { cn, formatCurrency, formatDate, formatDateTime, truncate } from "./index";
+import { localCalendarDate, cn, formatCurrency, formatDate, formatDateTime, truncate } from "./index";
 
 describe("Client Utilities", () => {
+  it("uses the local calendar day shortly after midnight", () => {
+    expect(localCalendarDate(new Date(2026, 0, 1, 0, 15))).toBe("2026-01-01");
+  });
+
   describe("cn", () => {
     it("should merge class names", () => {
       expect(cn("base", "extra")).toBe("base extra");

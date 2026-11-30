@@ -1,3 +1,4 @@
+import { localCalendarDate } from "../utils";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../components/ui/Button";
@@ -21,7 +22,7 @@ type TeacherResponse = {
   pagination: { page: number; totalPages: number; total: number };
 };
 
-const defaultValues: TeacherForm = {
+const newFormValues = (): TeacherForm => ({
   employeeId: "",
   firstName: "",
   lastName: "",
@@ -29,12 +30,12 @@ const defaultValues: TeacherForm = {
   phone: "",
   qualification: "",
   experience: 0,
-  joiningDate: new Date().toISOString().split("T")[0],
+  joiningDate: localCalendarDate(),
   salary: 0,
   subjects: [],
   classTeacherOf: [],
   status: TeacherStatus.ACTIVE,
-};
+});
 
 const statusBadges: Record<string, "success" | "warning" | "danger" | "info"> = {
   active: "success",
@@ -56,9 +57,9 @@ export default function TeachersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<TeacherRecord | null>(null);
 
-  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<TeacherForm>({
+  const { register, handleSubmit, reset, formState: { errors, dirtyFields } } = useForm<TeacherForm>({
     resolver: zodResolver(CreateTeacherSchema),
-    defaultValues,
+    defaultValues: newFormValues(),
   });
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery<TeacherResponse>({
@@ -78,8 +79,17 @@ export default function TeachersPage() {
   });
 
   const { data: classes } = useQuery({
-    queryKey: ["classes", "all"],
-    queryFn: async () => (await api.get("/academics/classes")).data,
+    queryKey: ["classes", "teacher-assignment-options"],
+    queryFn: async () => {
+      const options: { _id: string; displayName: string }[] = [];
+      let page = 1;
+      while (true) {
+        const { data } = await api.get("/academics/classes", { params: { page, limit: 100 } });
+        options.push(...data.data);
+        if (page >= data.pagination.totalPages) return options;
+        page++;
+      }
+    },
   });
 
   const createMutation = useMutation({
@@ -87,7 +97,7 @@ export default function TeachersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teachers"] });
       setIsModalOpen(false);
-      reset(defaultValues);
+      reset(newFormValues());
     },
   });
 
@@ -97,13 +107,15 @@ export default function TeachersPage() {
       queryClient.invalidateQueries({ queryKey: ["teachers"] });
       setIsModalOpen(false);
       setEditingTeacher(null);
-      reset(defaultValues);
+      reset(newFormValues());
     },
   });
 
   const openCreate = () => {
     setEditingTeacher(null);
-    reset(defaultValues);
+    reset(newFormValues());
+    createMutation.reset();
+    updateMutation.reset();
     setIsModalOpen(true);
   };
 
@@ -123,17 +135,24 @@ export default function TeachersPage() {
       classTeacherOf: teacher.classTeacherOf?.map((item: any) => item._id) || [],
       status: teacher.status,
     });
+    createMutation.reset();
+    updateMutation.reset();
     setIsModalOpen(true);
   };
 
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingTeacher(null);
-    reset(defaultValues);
+    reset(newFormValues());
   };
 
   const onSubmit = (formData: TeacherForm) => {
-    if (editingTeacher) updateMutation.mutate({ id: editingTeacher._id, formData });
+    if (editingTeacher) {
+      const changes: Partial<TeacherForm> = { ...formData };
+      if (!dirtyFields.subjects) delete changes.subjects;
+      if (!dirtyFields.classTeacherOf) delete changes.classTeacherOf;
+      updateMutation.mutate({ id: editingTeacher._id, formData: changes });
+    }
     else createMutation.mutate(formData);
   };
 
@@ -176,7 +195,7 @@ export default function TeachersPage() {
     },
   ];
 
-  const mutationError = createMutation.error || updateMutation.error;
+  const mutationError = editingTeacher ? updateMutation.error : createMutation.error;
   const formSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
@@ -259,7 +278,7 @@ export default function TeachersPage() {
           <section>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Basic information</p>
             <div className="mt-3 grid gap-4 md:grid-cols-2">
-              <Input label="Employee ID" {...register("employeeId")} error={errors.employeeId?.message} disabled={!!editingTeacher} />
+              <Input label="Employee ID" {...register("employeeId")} error={errors.employeeId?.message} readOnly={!!editingTeacher} />
               <Input label="First Name" {...register("firstName")} error={errors.firstName?.message} />
               <Input label="Last Name" {...register("lastName")} error={errors.lastName?.message} />
               <Input label="Email" type="email" {...register("email")} error={errors.email?.message} />
@@ -288,7 +307,7 @@ export default function TeachersPage() {
                 {subjects?.data?.map((subject: any) => <option key={subject._id} value={subject._id}>{subject.name} ({subject.code})</option>)}
               </Select>
               <Select label="Class Teacher Of" {...register("classTeacherOf")} multiple className="min-h-36" error={errors.classTeacherOf?.message}>
-                {classes?.data?.map((item: any) => <option key={item._id} value={item._id}>{item.displayName}</option>)}
+                {classes?.map((item) => <option key={item._id} value={item._id}>{item.displayName}</option>)}
               </Select>
             </div>
           </section>

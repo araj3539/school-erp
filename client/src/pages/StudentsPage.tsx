@@ -1,3 +1,4 @@
+import { localCalendarDate } from "../utils";
 import { useMemo, useState, useRef } from "react";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -38,13 +39,12 @@ const studentFormSchema = z.object({
   admissionDate: dateOnlySchema,
 });
 type StudentForm = z.infer<typeof studentFormSchema>;
-const today = () => new Date().toISOString().split("T")[0];
-const defaultValues: StudentForm = {
-  admissionNo: "", firstName: "", lastName: "", dob: today(), gender: Gender.MALE,
-  fatherName: "", motherName: "", phone: "", address: "", admissionDate: today(),
+const newFormValues = (): StudentForm => ({
+  admissionNo: "", firstName: "", lastName: "", dob: "", gender: Gender.MALE,
+  fatherName: "", motherName: "", phone: "", address: "", admissionDate: localCalendarDate(),
   bloodGroup: undefined, religion: "", category: "", guardianPhone: "", previousSchool: "",
   classId: undefined, sectionId: undefined, status: StudentStatus.ACTIVE,
-};
+});
 const statusBadges: Record<string, "success" | "warning" | "danger" | "info"> = { active: "success", left: "danger", graduated: "info", transferred: "warning" };
 const statusColors: Record<string, string> = { active: "bg-emerald-50 text-emerald-600", left: "bg-rose-50 text-rose-600", graduated: "bg-blue-50 text-blue-600", transferred: "bg-amber-50 text-amber-600" };
 
@@ -62,7 +62,7 @@ export default function StudentsPage() {
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<StudentForm>({
     resolver: zodResolver(studentFormSchema),
-    defaultValues,
+    defaultValues: newFormValues(),
   });
 
   const { students, pagination, isLoading, isError, refetch, createStudent, updateStudent, deleteStudent, isCreating, isUpdating } = useStudents({ limit: 20, search, status: statusFilter || undefined });
@@ -80,13 +80,13 @@ export default function StudentsPage() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingStudent(null);
-    reset(defaultValues);
+    reset(newFormValues());
     clearPhoto();
   };
 
   const handleOpenCreate = () => {
     setEditingStudent(null);
-    reset(defaultValues);
+    reset(newFormValues());
     clearPhoto();
     setIsModalOpen(true);
   };
