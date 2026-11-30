@@ -12,7 +12,7 @@ import { PaymentMode } from "@school-erp/shared";
 import { GlassPanel, GlowOrb } from "../components/ui/GlassPanel.js";
 import { WalletCards, DollarSign, Download, FileText, Plus, RefreshCw, Search, ReceiptText } from "lucide-react";
 
-type FeeRecord = { _id: string; studentId?: { firstName?: string; lastName?: string; admissionNo?: string; classId?: { displayName?: string }; sectionId?: { name?: string } }; feeStructureId?: { feeType?: string }; amount: number; paidAmount: number; balance: number; status: string; dueDate: string; academicYear: string };
+type FeeRecord = { _id: string; studentId?: { firstName?: string; lastName?: string; admissionNo?: string; classId?: { displayName?: string }; sectionId?: { name?: string } }; feeStructureId?: { feeType?: string }; amount: number; totalDue: number; paidAmount: number; balance: number; status: string; dueDate: string; academicYear: string };
 
 export default function FeesPage() {
   const [activeTab, setActiveTab] = useState("register");
@@ -23,7 +23,7 @@ export default function FeesPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedFeeId, setSelectedFeeId] = useState<string | null>(null);
 
-  const { fees, pagination, isLoading, isError, refetch } = useFees({ limit: 20, search, status: statusFilter || undefined });
+  const { fees, pagination, isLoading, isError, refetch } = useFees({ page, limit: 20, search, status: statusFilter || undefined });
   const totalPages = pagination?.totalPages || 1;
 
   const feeRows = fees as unknown as FeeRecord[];
@@ -66,7 +66,7 @@ export default function FeesPage() {
               <WalletCards className="h-12 w-12 text-amber-500" aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold tracking-wider uppercase text-slate-400 mb-1">Total Due</p>
-            <p className="text-2xl font-black text-slate-900">{isLoading ? "â€”" : formatCurrency(feeRows.reduce((sum, f) => sum + f.amount, 0))}</p>
+            <p className="text-2xl font-black text-slate-900">{isLoading ? "â€”" : formatCurrency(feeRows.reduce((sum, f) => sum + f.totalDue, 0))}</p>
           </PremiumCard>
           <PremiumCard gradient className="p-5 group relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
@@ -133,7 +133,15 @@ export default function FeesPage() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <Table data={feeRows} columns={[] as any} keyExtractor={(f: FeeRecord) => f._id} emptyMessage="No fees found" isLoading={isLoading} />
+                    <Table data={feeRows} columns={[
+                      { key: "student", header: "Student", render: f => [f.studentId?.firstName, f.studentId?.lastName].filter(Boolean).join(" ") || "Student unavailable" },
+                      { key: "admission", header: "Admission no.", render: f => f.studentId?.admissionNo || "—" },
+                      { key: "type", header: "Fee type", render: f => f.feeStructureId?.feeType || "—" },
+                      { key: "totalDue", header: "Total due", render: f => formatCurrency(f.totalDue) },
+                      { key: "paidAmount", header: "Paid", render: f => formatCurrency(f.paidAmount) },
+                      { key: "balance", header: "Balance", render: f => formatCurrency(f.balance) },
+                      { key: "status", header: "Status" },
+                    ]} keyExtractor={(f: FeeRecord) => f._id} emptyMessage="No fees found" isLoading={isLoading} />
                   </div>
                 )}
                 {(feeRows.length > 0 && !isLoading) && (

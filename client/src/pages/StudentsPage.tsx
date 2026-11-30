@@ -386,7 +386,7 @@ export default function StudentsPage() {
                   <Button variant="outline" size="sm" disabled={!inspectedStudent.guardianPhone} onClick={() => inspectedStudent.guardianPhone && (window.location.href = `tel:${inspectedStudent.guardianPhone}`)}>
                     <Phone className="mr-2 h-4 w-4" />Call Guardian
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setInspectedStudent(null)}>
+                  <Button variant="outline" size="sm" onClick={() => navigate(`/students/${inspectedStudent._id}?tab=fees`)}>
                     <Receipt className="mr-2 h-4 w-4" />Fee History
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => window.print()}>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
@@ -57,7 +57,14 @@ export default function StudentDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = requestedTab && ["overview", "academic", "documents", "fees", "attendance"].includes(requestedTab) ? requestedTab : "overview";
+  const setActiveTab = (tab: string) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set("tab", tab);
+    return next;
+  }, { replace: true });
   const [documentType, setDocumentType] = useState("birth_certificate");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState("");
@@ -67,7 +74,7 @@ export default function StudentDetailPage() {
   const student = studentData?.student;
   const photoDocument = useMemo(() => student?.documents?.find((doc: any) => doc.type === "photo"), [student]);
   useQuery({ queryKey: ["student-photo-url", id, photoDocument?._id, photoDocument?.url], queryFn: async () => { const res = await api.get(`/students/${id}/documents/${photoDocument._id}/url`); setPhotoUrl(res.data.url); return res.data.url; }, enabled: !!id && !!photoDocument?._id });
-  const { data: feesData } = useQuery({ queryKey: ["fees", "student", id], queryFn: async () => (await api.get(`/fees/student/${id}`)).data, enabled: !!id && activeTab === "fees" });
+  const { data: feesData, isLoading: feesLoading, isError: feesFailed, refetch: reloadFees } = useQuery({ queryKey: ["fees", "student", id], queryFn: async () => (await api.get(`/fees/student/${id}`)).data, enabled: !!id && activeTab === "fees" });
   const { data: attendanceData } = useQuery({ queryKey: ["attendance", "student", id], queryFn: async () => (await api.get(`/attendance/student/${id}`)).data, enabled: !!id && activeTab === "attendance" });
 
   const uploadMutation = useMutation({
@@ -229,7 +236,9 @@ export default function StudentDetailPage() {
         </TabsContent>
 
         <TabsContent value="fees">
+          {feesLoading ? <p role="status">Loading fee records…</p> : feesFailed ? <div role="alert">Unable to load fee records. <Button onClick={() => reloadFees()}>Try again</Button></div> : (
           <Card><CardHeader><div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between"><SectionHeading eyebrow="Finance" title="Fee records" description="Student-level fee obligations and payment status." /><div className="grid grid-cols-3 gap-2"><div className="rounded-xl bg-amber-50 px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-600">Due</p><p className="mt-0.5 text-sm font-bold text-amber-900">{formatCurrency(feeSummary.totalDue || 0)}</p></div><div className="rounded-xl bg-emerald-50 px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Paid</p><p className="mt-0.5 text-sm font-bold text-emerald-900">{formatCurrency(feeSummary.paid || 0)}</p></div><div className="rounded-xl bg-red-50 px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-red-600">Balance</p><p className="mt-0.5 text-sm font-bold text-red-900">{formatCurrency(feeSummary.balance || 0)}</p></div></div></div></CardHeader><CardContent>{feesData?.fees?.length ? <Table data={feesData.fees} columns={[{ key: "feeStructureId", header: "Fee Type", render: (f: any) => f.feeStructureId?.feeType || "-" }, { key: "totalDue", header: "Total Due", render: (f: any) => formatCurrency(f.totalDue) }, { key: "paidAmount", header: "Paid", render: (f: any) => formatCurrency(f.paidAmount) }, { key: "balance", header: "Balance", render: (f: any) => formatCurrency(f.balance) }, { key: "status", header: "Status", render: (f: any) => <Badge variant={f.status === "paid" ? "success" : f.status === "overdue" ? "danger" : "warning"}>{f.status}</Badge> }]} keyExtractor={(f) => f._id} /> : <div className="py-12 text-center"><Wallet className="mx-auto h-9 w-9 text-slate-300" /><p className="mt-3 font-semibold text-slate-700">No fee records found</p><p className="mt-1 text-sm text-slate-500">Fee data will appear here when records exist.</p></div>}</CardContent></Card>
+        )}
         </TabsContent>
 
         <TabsContent value="attendance">
