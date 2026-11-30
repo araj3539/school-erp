@@ -8,7 +8,10 @@ import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import api from "../lib/api";
 import { useAuth } from "../hooks";
-import { ScheduleDnDBoard } from "../components/workspace/ScheduleDnDBoard";
+import {
+  WeeklyTimetable,
+  demoWeek,
+} from "../components/workspace/WeeklyTimetable";
 import { useUIStore } from "../store/uiStore";
 
 const DAYS = [
@@ -62,6 +65,7 @@ async function loadPages(
 }
 
 export default function TimetablePage() {
+  const [demo, setDemo] = useState(false);
   const queryClient = useQueryClient();
   const { user, hasPermission } = useAuth();
   const canWrite = hasPermission("timetable:write");
@@ -131,28 +135,57 @@ export default function TimetablePage() {
     },
   });
   const entries = timetableData?.data || [];
-  const grouped = useMemo(() => DAYS.map((name, index) => {
-    const periods = entries.filter(item => item.dayOfWeek === index + 1);
-    const issues = new Map<string, Set<string>>();
-    const id = (ref: any) => ref?._id ?? ref;
-    for (let i = 0; i < periods.length; i++) {
-      const first = periods[i];
-      for (let j = i + 1; j < periods.length; j++) {
-        const second = periods[j];
-        // The timetable API sorts each day by start time.
-        if (second.startTime >= first.endTime) break;
-        if (id(first.academicYearId) !== id(second.academicYearId)) continue;
-        const labels = [];
-        if (first.teacherId && id(first.teacherId) === id(second.teacherId)) labels.push("Teacher");
-        if (first.roomNumber && first.roomNumber.toLowerCase() === second.roomNumber?.toLowerCase()) labels.push("Room");
-        if (first.classId && id(first.classId) === id(second.classId) && (!first.sectionId || !second.sectionId || id(first.sectionId) === id(second.sectionId))) labels.push("Class");
-        for (const period of [first, second]) {
-          if (labels.length) issues.set(period._id, new Set([...(issues.get(period._id) ?? []), ...labels]));
+  const grouped = useMemo(
+    () =>
+      DAYS.map((name, index) => {
+        const periods = entries.filter((item) => item.dayOfWeek === index + 1);
+        const issues = new Map<string, Set<string>>();
+        const id = (ref: any) => ref?._id ?? ref;
+        for (let i = 0; i < periods.length; i++) {
+          const first = periods[i];
+          for (let j = i + 1; j < periods.length; j++) {
+            const second = periods[j];
+            // The timetable API sorts each day by start time.
+            if (second.startTime >= first.endTime) break;
+            if (id(first.academicYearId) !== id(second.academicYearId))
+              continue;
+            const labels = [];
+            if (first.teacherId && id(first.teacherId) === id(second.teacherId))
+              labels.push("Teacher");
+            if (
+              first.roomNumber &&
+              first.roomNumber.toLowerCase() ===
+                second.roomNumber?.toLowerCase()
+            )
+              labels.push("Room");
+            if (
+              first.classId &&
+              id(first.classId) === id(second.classId) &&
+              (!first.sectionId ||
+                !second.sectionId ||
+                id(first.sectionId) === id(second.sectionId))
+            )
+              labels.push("Class");
+            for (const period of [first, second]) {
+              if (labels.length)
+                issues.set(
+                  period._id,
+                  new Set([...(issues.get(period._id) ?? []), ...labels]),
+                );
+            }
+          }
         }
-      }
-    }
-    return { name, day: index + 1, entries: periods.map(item => ({ ...item, conflicts: [...(issues.get(item._id) ?? [])] })) };
-  }), [entries]);
+        return {
+          name,
+          day: index + 1,
+          entries: periods.map((item) => ({
+            ...item,
+            conflicts: [...(issues.get(item._id) ?? [])],
+          })),
+        };
+      }),
+    [entries],
+  );
   const closeModal = () => {
     setModalOpen(false);
     setEditingId(null);
@@ -265,32 +298,36 @@ export default function TimetablePage() {
             {title}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            {isLoading
-              ? "Loading schedule�"
-              : isError
-                ? "Schedule unavailable"
-                : `${entries.length} scheduled periods`}
+            {demo
+              ? "Class 8 A � Demo timetable"
+              : isLoading
+                ? "Loading schedule�"
+                : isError
+                  ? "Schedule unavailable"
+                  : `${entries.length} scheduled periods`}
           </p>
         </div>
-        {canWrite && (
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add period
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            aria-pressed={demo}
+            onClick={() => setDemo(!demo)}
+          >
+            {demo ? "School timetable" : "View demo"}
           </Button>
-        )}
+          {canWrite && !demo && (
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add period
+            </Button>
+          )}
+        </div>
       </section>
 
-      {canWrite && (
+      {canWrite && !demo && (
         <Card>
           <CardHeader>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-600">
-                Schedule filters
-              </p>
-              <h2 className="mt-1 text-lg font-bold text-slate-950">
-                Find the right timetable
-              </h2>
-            </div>
+            <h2 className="text-base font-semibold">Filters</h2>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -364,19 +401,27 @@ export default function TimetablePage() {
         </Card>
       )}
 
-      {isError ? (
+      {!demo && isError ? (
         <div role="alert">
           Unable to load the timetable.{" "}
           <Button onClick={() => refetch()}>Retry</Button>
         </div>
       ) : (
-        <ScheduleDnDBoard
-          loading={isLoading}
-          grouped={grouped.filter(
-            (day) => !dayOfWeek || Number(dayOfWeek) === day.day,
-          )}
+        <WeeklyTimetable
+          key={demo ? "demo" : "school"}
+          loading={!demo && isLoading}
+          grouped={
+            demo
+              ? demoWeek
+              : grouped.filter(
+                  (day) => !dayOfWeek || Number(dayOfWeek) === day.day,
+                )
+          }
           enabled={
-            canWrite && !moveMutation.isPending && !deleteMutation.isPending
+            !demo &&
+            canWrite &&
+            !moveMutation.isPending &&
+            !deleteMutation.isPending
           }
           onMove={(item, day) => moveMutation.mutate({ id: item._id, day })}
           onEdit={openEdit}
