@@ -36,10 +36,18 @@ export function Table<T>({ data, columns, keyExtractor, onRowClick, onContextMen
     onSelectionChange?.([...next]);
   };
   const allSelected = selectable && data.length > 0 && data.every((item) => selection.has(keyExtractor(item)));
-  const toggleAll = () => onSelectionChange?.(allSelected ? [] : data.map(keyExtractor));
+  const toggleAll = () => {
+    const next = new Set(selection);
+    for (const item of data) {
+      const key = keyExtractor(item);
+      if (allSelected) next.delete(key);
+      else next.add(key);
+    }
+    onSelectionChange?.([...next]);
+  };
   const visibleData = virtualize ? (() => { const start = Math.max(0, Math.floor(scrollTop / rowHeight) - 8); const end = Math.min(data.length, Math.ceil((scrollTop + virtualHeight) / rowHeight) + 8); return { start, items: data.slice(start, end) }; })() : { start: 0, items: data };
 
-  const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, item: T) => { if (!onRowClick) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRowClick(item); } };
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, item: T) => { if (!onRowClick || event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRowClick(item); } };
   const renderRows = () => visibleData.items.map((item, index) => {
     const key = keyExtractor(item);
     return <tr key={key} tabIndex={onRowClick ? 0 : undefined} onKeyDown={(event) => handleRowKeyDown(event, item)} onClick={() => onRowClick?.(item)} onContextMenu={(event) => onContextMenu?.(event, item)} className={cn("transition-colors duration-100 hover:bg-slate-50/80", selection.has(key) && "bg-primary-50/60", onRowClick && "cursor-pointer focus:bg-primary-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500")} style={virtualize ? { position: "absolute", top: (visibleData.start + index) * rowHeight, left: 0, right: 0, height: rowHeight } : undefined}>

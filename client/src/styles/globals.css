@@ -136,3 +136,20 @@
 #main-content .section-masthead h1, #main-content header h1 { font: 500 clamp(1.85rem,3.4vw,3rem)/1.1 Georgia,serif; color: #163a34; letter-spacing: -.045em; }
 #main-content .section-masthead p { color: #435e54; }
 @media(max-width:639px) { #main-content .section-masthead > div { padding: 1rem; } }
+
+:is(#portal-main,#main-content) header:has(h1) {
+  padding: clamp(1rem,2.5vw,2.2rem);
+  border: 1px solid #cdded3;
+  border-inline-start: 4px solid #45806c;
+  border-radius: 1rem;
+  background: linear-gradient(110deg,#edf4ec,#fbfcf7);
+}
+#portal-main h1 { font: 500 clamp(1.85rem,3.4vw,3rem)/1.12 Georgia,serif; }
+:is(#portal-main,#main-content) table thead tr { background-color: #edf3ef; }
+:is(#portal-main,#main-content) table thead th { color: #405c52; }
+[aria-label="Portal sidebar"] nav { background: #18393b; }
+[aria-label="Portal sidebar"] nav p { color: #a6c7bd; }
+[aria-label="Portal sidebar"] nav a { color: #e6f1ea; }
+[aria-label="Portal sidebar"] nav a:hover { background: #305450; color: white; }
+[aria-label="Portal sidebar"] nav a[aria-current="page"] { background: #bce4c9; color: #123c30; box-shadow: none; }
+[aria-label="Portal sidebar"] nav a[aria-current="page"] svg { color: inherit; }
