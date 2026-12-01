@@ -30,7 +30,7 @@ test.describe("Phase 7 authenticated responsive browser acceptance", () => {
 
   async function login(page: Page, email: string) {
     await page.goto(uiUrl("/login"), { waitUntil: "domcontentloaded" });
-    await page.getByLabel("School Code (optional for Super Admin)").fill(schoolCode);
+    await page.getByLabel("School Code").fill(schoolCode);
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign In" }).click();

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { getTenantId } from "../utils/tenant.js";
 import mongoose from "mongoose";
 import { Fee, Payment, PaymentReversal } from "../models/index.js";
 import { DateRangeSchema } from "../validators/index.js";
@@ -16,7 +17,7 @@ function buildInclusiveEnd(endDate?: string): Date | undefined {
 export async function getFinancialReconciliation(req: Request, res: Response, next: NextFunction) {
   try {
     const { startDate, endDate } = DateRangeSchema.parse(req.query);
-    const schoolId = new mongoose.Types.ObjectId(req.user!.schoolId);
+    const schoolId = new mongoose.Types.ObjectId(getTenantId(req));
     const paymentDateFilter: Record<string, Date> = {};
     const reversalDateFilter: Record<string, Date> = {};
     if (startDate) {

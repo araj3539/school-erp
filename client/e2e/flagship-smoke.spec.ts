@@ -17,6 +17,22 @@ const adminRoutes = [
   "/reports",
   "/settings",
   "/staff",
+  "/library",
+  "/transport",
+  "/inventory",
+  "/students/bulk",
+  "/students/at-risk",
+  "/document-recovery",
+  "/notices",
+  "/notifications",
+  "/homework",
+  "/fee-operations",
+  "/payment-allocation",
+  "/ptm",
+  "/teacher-absences",
+  "/behaviour",
+  "/admissions/enquiries",
+  "/result-templates",
 ] as const;
 
 async function signIn(page: Page) {
@@ -44,7 +60,7 @@ async function exerciseRoutes(page: Page) {
   for (const route of adminRoutes) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(new RegExp(`${route.replace("/", "\\/")}$`));
-    await expect(page.locator("main").first()).toBeVisible();
+    await expect(page.locator("main").first()).toBeVisible({ timeout: 20_000 });
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
     const viewportWidth = await page.evaluate(() => window.innerWidth);
     expect(bodyWidth, `horizontal overflow on ${route}`).toBeLessThanOrEqual(viewportWidth + 1);

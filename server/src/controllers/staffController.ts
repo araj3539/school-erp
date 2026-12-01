@@ -32,16 +32,22 @@ export async function getStaff(req: Request, res: Response, next: NextFunction) 
         { firstName: { $regex: escaped, $options: "i" } },
         { lastName: { $regex: escaped, $options: "i" } },
         { employeeId: { $regex: escaped, $options: "i" } },
-        { email: { $regex: escaped, $options: "i" } }
+        ...["email", "department", "designation", "employmentType", "status"].map(field => ({
+          [field]: { $regex: escaped, $options: "i" }
+        })),
+        { $expr: { $regexMatch: { input: { $concat: ["$firstName", " ", "$lastName"] }, regex: escaped, options: "i" } } }
       ];
     }
     const skip = (page - 1) * limit;
-    const [staff, total] = await Promise.all([
-      Staff.find(dbQuery).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      Staff.countDocuments(dbQuery)
+    const [staff, total, active, departments] = await Promise.all([
+      Staff.find(dbQuery).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+      Staff.countDocuments(dbQuery),
+      Staff.countDocuments({ ...dbQuery, status: "active" }),
+      Staff.distinct("department", dbQuery)
     ]);
     res.json({
       data: staff.map((item) => sanitizeStaff(item as unknown as Record<string, unknown>, canReadSalary(req))),
+      summary: { active: status && status !== "active" ? 0 : active, departments: departments.filter(Boolean).length },
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
     });
   } catch (error) {
