@@ -14,7 +14,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { StudentStatus, Gender, BloodGroup } from "@school-erp/shared";
-import { GlassPanel, GlowOrb } from "../components/ui/GlassPanel.js";
+import { GlassPanel } from "../components/ui/GlassPanel.js";
 
 const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date").refine((value) => { const [year, month, day] = value.split("-").map(Number); const date = new Date(Date.UTC(year, month - 1, day)); return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day; }, "Enter a valid date");
 const optionalObjectId = z.preprocess((value) => value === "" ? undefined : value, z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid selection").optional());
@@ -184,15 +184,11 @@ export default function StudentsPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100/50 relative overflow-x-hidden pb-12">
-      {/* Background orbs */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <GlowOrb color="primary" size="xl" className="top-[-5%] left-[-10%] animate-pulse-slow" />
-        <GlowOrb color="violet" size="lg" className="bottom-[-10%] right-[-10%] animate-pulse-slow" />
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <div className="max-w-7xl mx-auto">
         {/* Hero Header */}
-        <GlassPanel className="mb-8">
+        <GlassPanel className="section-masthead mb-8">
           <div className="p-8">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
@@ -202,7 +198,7 @@ export default function StudentsPage() {
                   </div>
                   <h1 className="text-3xl font-black text-slate-900 tracking-tight">Student Directory</h1>
                 </div>
-                <p className="text-slate-500 text-sm leading-relaxed">Manage, inspect, and maintain student records with precision and care.</p>
+                <p className="text-slate-500 text-sm leading-relaxed">Find students by name, class, or enrollment status.</p>
               </div>
               <div className="flex items-center justify-end gap-3">
                 <div className="text-right hidden sm:block">

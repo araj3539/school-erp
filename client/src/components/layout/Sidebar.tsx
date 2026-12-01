@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useUIStore } from "../../store/uiStore";
 import { cn } from "../../utils";
-import { GraduationCap, LayoutDashboard, Users, UserCheck, Building2, Calendar, CalendarClock, DollarSign, BarChart3, Settings, LogOut, ArchiveRestore, FileSpreadsheet, BookOpen, ClipboardList, Megaphone, Package, BriefcaseBusiness, X, Activity } from "lucide-react";
+import { Search, GraduationCap, LayoutDashboard, Users, UserCheck, Building2, Calendar, CalendarClock, DollarSign, BarChart3, Settings, LogOut, ArchiveRestore, FileSpreadsheet, BookOpen, ClipboardList, Megaphone, Package, BriefcaseBusiness, X, Activity } from "lucide-react";
 import { useAuth } from "../../hooks";
 import { useAuthStore } from "../../store/authStore";
 import api from "../../lib/api";
@@ -28,6 +28,12 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Settings", path: "/settings", icon: <Settings className="h-[18px] w-[18px]" aria-hidden="true" />, permissions: ["settings:read"] }
 ];
 
+const groups = [
+  { label: "Overview", paths: ["/dashboard", "/analytics", "/notices"] },
+  { label: "School life", paths: ["/students", "/teachers", "/classes", "/attendance", "/timetable", "/homework", "/exams"] },
+  { label: "Administration", paths: ["/fees", "/operations", "/inventory", "/reports", "/students/bulk", "/document-recovery", "/settings"] },
+];
+
 function formatRole(role?: string) { return role ? role.replace(/_/g, " ") : ""; }
 
 export function Sidebar() {
@@ -36,9 +42,10 @@ export function Sidebar() {
   const { user, hasPermission, logout } = useAuth();
   const { activeSchoolId, availableSchools, setActiveSchoolId } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [query, setQuery] = useState("");
   const filteredItems = NAV_ITEMS.filter(item => !item.permissions || item.permissions.some(p => hasPermission(p)));
 
-  useEffect(() => { setSidebarOpen(false); }, [location.pathname, setSidebarOpen]);
+  useEffect(() => { setSidebarOpen(false); setQuery(""); }, [location.pathname, setSidebarOpen]);
   useEffect(() => {
     if (!sidebarOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setSidebarOpen(false); };
@@ -85,13 +92,21 @@ export function Sidebar() {
           )}
 
           <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Workspace</p>
-            <div className="space-y-1">
-              {filteredItems.map(item => {
-                const active = isItemActive(item.path);
-                return <NavLink key={item.path} to={item.path} aria-current={active ? "page" : undefined} className={cn("group flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500", active ? "bg-primary-50 text-primary-700 shadow-sm shadow-primary-100/70" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950")}>{item.icon}<span className="truncate">{item.label}</span>{active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary-600" aria-hidden="true" />}</NavLink>;
-              })}
-            </div>
+            <label className="nav-search">
+              <Search size={15} aria-hidden="true" />
+              <input type="search" aria-label="Find a section" placeholder="Find a section" value={query} onChange={event => setQuery(event.target.value)} />
+            </label>
+            {groups.map(group => {
+              const items = group.paths.flatMap(path => filteredItems.filter(item => item.path === path && item.label.toLowerCase().includes(query.trim().toLowerCase())));
+              if (!items.length) return null;
+              return <section className="nav-section" key={group.label}>
+                <h2>{group.label}</h2>
+                {items.map(item => <Link key={item.path} to={item.path} aria-current={isItemActive(item.path) ? "page" : undefined} className="nav-destination">
+                  {item.icon}<span>{item.label}</span>
+                </Link>)}
+              </section>;
+            })}
+            {!filteredItems.some(item => item.label.toLowerCase().includes(query.trim().toLowerCase())) && <p className="px-3 text-sm text-slate-200" role="status">No matching sections</p>}
           </nav>
 
           <div className="border-t border-slate-100 p-3">

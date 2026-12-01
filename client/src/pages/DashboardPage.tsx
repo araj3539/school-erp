@@ -5,7 +5,7 @@ import api from "../lib/api";
 import { PremiumCard, PremiumCardHeader, PremiumCardContent } from "../components/ui/PremiumCard.js";
 import { PremiumButton } from "../components/ui/PremiumButton.js";
 import { Badge } from "../components/ui/Badge.js";
-import { GlassPanel, GlowOrb } from "../components/ui/GlassPanel.js";
+import { GlassPanel } from "../components/ui/GlassPanel.js";
 import {
   Users,
   UserCheck,
@@ -88,16 +88,12 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50 relative overflow-x-hidden">
       {/* Background glow orbs */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <GlowOrb color="primary" size="xl" className="top-[-10%] left-[-10%] animate-pulse-slow" />
-        <GlowOrb color="violet" size="lg" className="bottom-[-5%] right-[-10%] animate-pulse-slow" />
-        <GlowOrb color="emerald" size="md" className="top-[40%] right-[-5%] animate-pulse-slow" />
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-10">
-          <GlassPanel className="mb-6">
+          <GlassPanel className="section-masthead mb-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6">
               <div>
                 <div className="flex items-center gap-2 mb-2">

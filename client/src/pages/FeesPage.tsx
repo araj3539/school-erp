@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/Tabs"
 import { formatCurrency } from "../utils/index.js";
 import { useFees } from "../hooks/useFees.js";
 import { PaymentMode } from "@school-erp/shared";
-import { GlassPanel, GlowOrb } from "../components/ui/GlassPanel.js";
+import { GlassPanel } from "../components/ui/GlassPanel.js";
 import { WalletCards, DollarSign, Download, FileText, Plus, RefreshCw, Search, ReceiptText } from "lucide-react";
 
 type FeeRecord = { _id: string; studentId?: { firstName?: string; lastName?: string; admissionNo?: string; classId?: { displayName?: string }; sectionId?: { name?: string } }; feeStructureId?: { feeType?: string }; amount: number; totalDue: number; paidAmount: number; balance: number; status: string; dueDate: string; academicYear: string };
@@ -30,15 +30,11 @@ export default function FeesPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100/50 relative overflow-x-hidden pb-12">
-      {/* Background orbs */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <GlowOrb color="amber" size="xl" className="top-[-5%] left-[-10%] animate-pulse-slow" />
-        <GlowOrb color="primary" size="lg" className="bottom-[-10%] right-[-10%] animate-pulse-slow" />
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <div className="max-w-7xl mx-auto">
         {/* Hero Header */}
-        <GlassPanel className="mb-8">
+        <GlassPanel className="section-masthead mb-8">
           <div className="p-8">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
@@ -48,7 +44,7 @@ export default function FeesPage() {
                   </div>
                   <h1 className="text-3xl font-black text-slate-900 tracking-tight">Fee Management</h1>
                 </div>
-                <p className="text-slate-500 text-sm leading-relaxed">Track collections, record payments, and manage defaulters from one elegant workspace.</p>
+                <p className="text-slate-500 text-sm leading-relaxed">Track collections, record payments, and review outstanding balances.</p>
               </div>
               <div className="flex items-center justify-end gap-3">
                 <Button onClick={() => setStructureModalOpen(true)} className="bg-slate-900 text-white hover:bg-slate-800 px-6 py-3 text-sm font-semibold rounded-2xl transition-all">

@@ -6,7 +6,7 @@ import { Select } from "../components/ui/Select";
 import { PremiumCard, PremiumCardContent, PremiumCardFooter } from "../components/ui/PremiumCard.js";
 import { CalendarDays, Users, Clock, RefreshCw } from "lucide-react";
 import api from "../lib/api";
-import { GlassPanel, GlowOrb } from "../components/ui/GlassPanel.js";
+import { GlassPanel } from "../components/ui/GlassPanel.js";
 
 type AttendanceStatus = "present" | "absent" | "late" | "half_day" | "on_leave";
 interface AttendanceRecord { studentId: string; status: AttendanceStatus; remark?: string; }
@@ -85,15 +85,11 @@ export default function AttendancePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100/50 relative overflow-x-hidden pb-12">
-      {/* Background orbs */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <GlowOrb color="cyan" size="xl" className="top-[-5%] left-[-10%] animate-pulse-slow" />
-        <GlowOrb color="primary" size="lg" className="bottom-[-10%] right-[-10%] animate-pulse-slow" />
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <div className="max-w-7xl mx-auto">
         {/* Hero Header */}
-        <GlassPanel className="mb-8">
+        <GlassPanel className="section-masthead mb-8">
           <div className="p-8">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
