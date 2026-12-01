@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { formatCurrency } from "../utils/index.js";
 import { useQuery } from "@tanstack/react-query";
 import api from "../lib/api";
@@ -45,14 +44,11 @@ function StatCard({
             {isLoading ? (
               <div className="mt-2 h-8 w-24 animate-pulse rounded-lg bg-slate-200" />
             ) : (
-              <motion.span
-                whileInView={{ opacity: 1, y: 0 }}
-                initial={{ opacity: 0, y: 10 }}
-                viewport={{ once: true }}
+              <span
                 className="mt-1 text-4xl font-black tracking-tight text-slate-900"
               >
                 {value}
-              </motion.span>
+              </span>
             )}
             <p className="text-[10px] font-medium text-slate-400 mt-1">{subtitle}</p>
           </div>

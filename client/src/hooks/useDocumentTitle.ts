@@ -5,6 +5,7 @@ const APP_NAME = "School ERP";
 const PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/login$/, "Sign In"],
   [/^\/dashboard$/, "Dashboard"],
+  [/^\/students\/at-risk$/, "At-risk Students"],
   [/^\/students$/, "Students"],
   [/^\/students\/bulk$/, "Student Import & Export"],
   [/^\/students\/[^/]+\/document-recovery$/, "Student Document Recovery"],
@@ -20,7 +21,10 @@ const PAGE_TITLES: Array<[RegExp, string]> = [
 ];
 export function getPageTitle(pathname: string): string | null {
   const match = PAGE_TITLES.find(([pattern]) => pattern.test(pathname));
-  return match ? match[1] : null;
+  if (match) return match[1];
+  const segment = pathname.split("/").filter(Boolean).pop();
+  if (!segment || !/^[a-z]+(?:-[a-z]+)*$/.test(segment)) return null;
+  return segment.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
 }
 export function useDocumentTitle() {
   const { pathname } = useLocation();

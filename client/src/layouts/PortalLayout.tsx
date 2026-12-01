@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Award, Bell, BriefcaseBusiness, CalendarCheck2, CalendarClock, ClipboardList, CreditCard, HeartHandshake, LayoutDashboard, LogOut, Menu, Users, X } from "lucide-react";
@@ -28,6 +29,7 @@ function NavItems({ items, pathname, onNavigate }: { items: PortalNavItem[]; pat
 }
 
 export function PortalLayout() {
+  useDocumentTitle();
   const { user, hasPermission, logout } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -40,7 +42,7 @@ export function PortalLayout() {
   const today = new Date();
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <a href="#portal-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-500">Skip to content</a>
-    <aside className={cn("fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")} aria-label="Portal sidebar">
+    <aside data-workspace-nav className={cn("fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")} aria-label="Portal sidebar">
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-600">School ERP</p><p className="mt-1 text-sm font-semibold capitalize text-slate-950">{roleLabel(user?.role)} portal</p></div><button type="button" onClick={() => setOpen(false)} aria-label="Close navigation menu" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 lg:hidden"><X className="h-5 w-5" aria-hidden="true" /></button></div>
         <nav id="portal-navigation" aria-label="Portal navigation" className="flex-1 overflow-y-auto p-4"><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace</p><div className="space-y-1"><NavItems items={primary} pathname={location.pathname} onNavigate={() => setOpen(false)} /></div>{secondary.length > 0 && <><p className="px-3 pb-2 pt-7 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">School</p><div className="space-y-1"><NavItems items={secondary} pathname={location.pathname} onNavigate={() => setOpen(false)} /></div></>}</nav>

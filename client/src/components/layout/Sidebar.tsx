@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useUIStore } from "../../store/uiStore";
 import { cn } from "../../utils";
-import { LayoutDashboard, Users, UserCheck, Building2, Calendar, CalendarClock, DollarSign, BarChart3, Settings, LogOut, ArchiveRestore, FileSpreadsheet, BookOpen, ClipboardList, Megaphone, Package, BriefcaseBusiness, X, Activity } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Users, UserCheck, Building2, Calendar, CalendarClock, DollarSign, BarChart3, Settings, LogOut, ArchiveRestore, FileSpreadsheet, BookOpen, ClipboardList, Megaphone, Package, BriefcaseBusiness, X, Activity } from "lucide-react";
 import { useAuth } from "../../hooks";
 import { useAuthStore } from "../../store/authStore";
 import api from "../../lib/api";
@@ -62,11 +62,11 @@ export function Sidebar() {
 
   return (
     <>
-      <aside id="app-sidebar" className={cn("fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r border-slate-200/80 bg-white transition-transform duration-200 lg:translate-x-0", sidebarOpen && "translate-x-0")}>
+      <aside id="app-sidebar" data-workspace-nav className={cn("fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r border-slate-200/80 bg-white transition-transform duration-200 lg:translate-x-0", sidebarOpen && "translate-x-0")}>
         <div className="flex h-full flex-col">
           <div className="flex h-[4.5rem] items-center justify-between border-b border-slate-100 px-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-sm font-extrabold text-white shadow-sm shadow-primary-600/20" aria-hidden="true">S</div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-sm font-extrabold text-white shadow-sm shadow-primary-600/20" aria-hidden="true"><GraduationCap size={22} /></div>
               <div>
                 <h1 className="text-[15px] font-extrabold tracking-tight text-slate-950">School ERP</h1>
                 <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.17em] text-primary-600">Management</p>

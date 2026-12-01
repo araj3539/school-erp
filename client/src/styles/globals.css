@@ -82,3 +82,37 @@
 @media (hover: none) {
   .spotlight-card::before, .spotlight-card::after { display: none; }
 }
+
+/* The sign-in shell needs no image, font request, or animation library. */
+.entry-layout { min-height: 100dvh; display: grid; grid-template-columns: minmax(18rem, .9fr) minmax(20rem, 1.1fr); background: #fafbf8; }
+.entry-brand { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(2rem, 6vw, 6rem); color: #f8faf4; background: linear-gradient(150deg,#103b40,#124745 64%,#24675a); }
+.entry-wordmark { display: flex; align-items: center; gap: .75rem; font-weight: 750; letter-spacing: -.025em; font-size: 1.2rem; }
+.entry-wordmark svg { width: 2rem; height: 2rem; color: #bcdfbe; }
+.entry-heading { margin-block: auto; padding-block: 5rem; }
+.entry-heading h1 { font-family: Georgia, serif; font-size: clamp(3.3rem, 6.8vw, 7rem); line-height: .99; letter-spacing: -.055em; font-weight: 400; }
+.entry-heading p { margin-top: 1.5rem; max-width: 26ch; line-height: 1.6; color: #dceae2; }
+.entry-rules { position: absolute; z-index: -1; right: -12rem; bottom: -17rem; width: 37rem; height: 37rem; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 17px, #bbd9c32c 18px 19px); }
+.entry-form { display: grid; place-items: center; padding: clamp(1.5rem, 6vw, 6rem); }
+[data-workspace-nav] { background: linear-gradient(180deg,#f1f7f4,#fcfdfb 36%); border-color: #d6e2de; }
+[data-workspace-nav] nav { scrollbar-width: thin; scrollbar-color: #b6c9c2 transparent; overscroll-behavior: contain; }
+[data-workspace-nav] nav a { transition: background-color .16s ease, color .16s ease; }
+[data-workspace-nav] nav a:hover { background: #e4eee9; color: #154740; }
+[data-workspace-nav] nav a[aria-current="page"] { background: #163f40; color: white; box-shadow: inset 3px 0 #8ed4bc; }
+[data-workspace-nav] nav a[aria-current="page"] svg { color: #b5e3cf; }
+#main-content, #portal-main { min-width: 0; }
+#main-content h1, #portal-main h1 { text-wrap: balance; letter-spacing: -.035em; }
+#main-content table, #portal-main table { font-variant-numeric: tabular-nums; }
+#main-content table th, #portal-main table th { letter-spacing: .01em; }
+:where(a, button, [tabindex="0"]):focus-visible { outline: 2px solid #177877; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  #main-content > :first-child, #portal-main > :first-child, .entry-form > div { animation: workspace-enter .22s ease-out both; }
+  @keyframes workspace-enter { from { opacity: .4; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+}
+@media (max-width: 767px) {
+  .entry-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; }
+  .entry-brand { padding: 1.25rem 1.5rem; }
+  .entry-heading { display: none; }
+  .entry-form { align-items: start; padding-block: clamp(2rem,8vh,4rem); }
+  [data-workspace-nav] { max-width: calc(100vw - 3rem); }
+  input.input, select.input, textarea.input { font-size: 1rem; }
+}

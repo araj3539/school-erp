@@ -18,9 +18,9 @@ export function PremiumCard({
   return (
     <div
       className={cn(
-        "rounded-[1.5rem] border border-slate-200/60 bg-white/80 backdrop-blur-md shadow-sm transition-all duration-300 hover:shadow-lift hover:-translate-y-1",
-        hover && "group",
-        glass && "bg-white/60 backdrop-blur-lg border-white/30",
+        "rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200",
+        hover && "group hover:shadow-md",
+        glass && "bg-white border-slate-200",
         gradient &&
           "border-transparent bg-gradient-to-br from-white via-slate-50/50 to-slate-100/50",
         className
