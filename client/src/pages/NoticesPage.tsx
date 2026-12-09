@@ -2,7 +2,7 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { loadPages } from "../lib/loadPages";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Plus, Save, Search, Sparkles, X } from "lucide-react";
+import { Plus, Save, Search, Sparkles, X } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
@@ -101,19 +101,15 @@ export default function NoticesPage() {
 
   return <div className="space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><div className="flex items-center gap-2"><Megaphone className="h-6 w-6" /><h1 className="text-2xl font-bold text-gray-900">Notice board</h1></div><p className="mt-1 text-sm text-gray-500">Create targeted school communications, reuse approved templates, and schedule announcements.</p></div>
-      {canWrite && <Button onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4" />New communication</Button>}
+      <div><div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-gray-900">Notice board</h1></div><p className="mt-1 text-sm text-gray-500">Published and scheduled messages for your school.</p></div>
+      {canWrite && <Button onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4" />New notice</Button>}
     </header>
-    <div className="grid gap-4 md:grid-cols-3">
-      <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total notices</p><p className="mt-2 text-2xl font-semibold">{noticesData?.data?.length ?? 0}</p></CardContent></Card>
-      <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Reusable templates</p><p className="mt-2 text-2xl font-semibold">{templatesData?.templates?.length ?? 0}</p></CardContent></Card>
-      <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Visible after publish</p><p className="mt-2 text-sm font-medium text-gray-700">In-app delivery follows recipient permissions and notification preferences.</p></CardContent></Card>
-    </div>
+    {noticesData && <p className="text-sm text-slate-600">{noticesData.data.length} notices{templatesData && ` · ${templatesData.templates?.length ?? 0} templates`}</p>}
     <Card><CardHeader><div className="flex flex-wrap items-center gap-3"><div className="relative min-w-[220px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" /><Input aria-label="Search communications" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search messages..." className="pl-9" /></div><Select aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></Select><Select aria-label="Filter by audience" value={audienceFilter} onChange={(event) => setAudienceFilter(event.target.value)}><option value="all">All audiences</option><option value="school">School</option><option value="class">Class</option><option value="section">Section</option></Select>{(search || priorityFilter !== "all" || audienceFilter !== "all") && <Button variant="secondary" onClick={() => { setSearch(""); setPriorityFilter("all"); setAudienceFilter("all"); }}><X className="mr-1 h-4 w-4" />Clear</Button>}</div></CardHeader><CardContent>{isError ? <ErrorState message="Unable to load notices. " onRetry={() => refetch()} /> : <Table isLoading={isLoading} data={notices} columns={columns} keyExtractor={(item: any) => item._id} emptyMessage="No communications match these filters" />}</CardContent></Card>
     <Modal isOpen={!!reading} onClose={() => setReading(null)} title={reading?.title || "Notice"}>
       <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{reading?.message}</p>
     </Modal>
-    <Modal isOpen={createOpen} onClose={resetComposer} title="New communication" size="lg">
+    <Modal isOpen={createOpen} onClose={resetComposer} title="New notice" size="lg">
       <div className="space-y-4">
         <div className="rounded-lg border border-dashed p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4" />Use a saved template</div><Select label="Template" value="" onChange={(event) => applyTemplate(event.target.value)}><option value="">Choose a template...</option>{(templatesData?.templates || []).map((item: any) => <option key={item._id} value={item._id}>{item.name} Â· {item.category}</option>)}</Select></div>
         <div className="grid gap-4 md:grid-cols-2">

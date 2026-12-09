@@ -34,7 +34,6 @@ const groups = [
   { label: "Administration", paths: ["/fees", "/operations", "/inventory", "/reports", "/students/bulk", "/document-recovery", "/settings"] },
 ];
 
-function formatRole(role?: string) { return role ? role.replace(/_/g, " ") : ""; }
 
 export function Sidebar() {
   const location = useLocation();
@@ -83,8 +82,8 @@ export function Sidebar() {
           </div>
 
           {user?.role === "super_admin" && availableSchools.length > 0 && (
-            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-              <label htmlFor="active-school" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Active school</label>
+            <div className="border-b border-white/10 px-4 py-3">
+              <label htmlFor="active-school" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Active school</label>
               <select id="active-school" value={activeSchoolId ?? ""} onChange={event => setActiveSchoolId(event.target.value || null)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20">
                 {availableSchools.map(school => <option key={school.id} value={school.id}>{school.name} ({school.code})</option>)}
               </select>
@@ -109,14 +108,11 @@ export function Sidebar() {
             {!filteredItems.some(item => item.label.toLowerCase().includes(query.trim().toLowerCase())) && <p className="px-3 text-sm text-slate-200" role="status">No matching sections</p>}
           </nav>
 
-          <div className="border-t border-slate-100 p-3">
-            <div className="rounded-2xl bg-slate-50 p-3">
-              <div className="flex items-center gap-3 px-1">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700" aria-hidden="true"><span className="text-sm font-bold">{user?.email?.charAt(0).toUpperCase()}</span></div>
-                <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800" title={user?.email}>{user?.email}</p><p className="mt-0.5 truncate text-[10px] font-medium capitalize text-slate-500">{formatRole(user?.role)}</p></div>
-              </div>
-              <button type="button" onClick={handleLogout} disabled={isLoggingOut} className="mt-3 flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none disabled:opacity-50"><LogOut className="h-[17px] w-[17px]" aria-hidden="true" />{isLoggingOut ? "Signing out..." : "Sign out"}</button>
-            </div>
+          <div className="border-t border-white/15 p-3">
+            <button type="button" onClick={handleLogout} disabled={isLoggingOut}
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-slate-200 hover:bg-white/10 focus-visible:outline-white">
+              <LogOut size={17} aria-hidden="true" />{isLoggingOut ? "Signing out..." : "Sign out"}
+            </button>
           </div>
         </div>
       </aside>

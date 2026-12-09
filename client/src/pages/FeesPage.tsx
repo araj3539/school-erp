@@ -29,7 +29,7 @@ export default function FeesPage() {
   const feeRows = fees as unknown as FeeRecord[];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100/50 relative overflow-x-hidden pb-12">
+    <div className="min-h-screen bg-transparent relative overflow-x-hidden pb-12">
 
 
       <div className="max-w-7xl mx-auto">
@@ -39,9 +39,7 @@ export default function FeesPage() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white shadow-lg shadow-amber-500/30">
-                    <DollarSign className="h-5 w-5" aria-hidden="true" />
-                  </div>
+                  
                   <h1 className="text-3xl font-black text-slate-900 tracking-tight">Fee Management</h1>
                 </div>
                 <p className="text-slate-500 text-sm leading-relaxed">Track collections, record payments, and review outstanding balances.</p>

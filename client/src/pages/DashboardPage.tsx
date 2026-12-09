@@ -1,72 +1,12 @@
-import { useNavigate } from "react-router-dom";
-import { formatCurrency } from "../utils/index.js";
+import { Link } from "react-router-dom";
+import { ArrowRight, CalendarCheck, Receipt, UserPlus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { formatCurrency } from "../utils/index.js";
 import api from "../lib/api";
-import { PremiumCard, PremiumCardHeader, PremiumCardContent } from "../components/ui/PremiumCard.js";
-import { PremiumButton } from "../components/ui/PremiumButton.js";
-import { Badge } from "../components/ui/Badge.js";
-import { GlassPanel } from "../components/ui/GlassPanel.js";
-import {
-  Users,
-  UserCheck,
-  Building2,
-  DollarSign,
-  Calendar,
-  TrendingUp,
-  ArrowUpRight,
-  Sparkles,
-  ShieldCheck,
-  AlertCircle,
-} from "lucide-react";
-
-function StatCard({
-  title,
-  value,
-  icon: Icon,
-  tone,
-  subtitle,
-  isLoading,
-}: {
-  title: string;
-  value: number | string;
-  icon: React.ReactNode;
-  tone: string;
-  subtitle: string;
-  isLoading: boolean;
-}) {
-  return (
-    <PremiumCard hover className="h-full group relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      <PremiumCardContent className="pt-6 pb-8">
-        <div className="flex items-end justify-between mb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">{title}</p>
-            {isLoading ? (
-              <div className="mt-2 h-8 w-24 animate-pulse rounded-lg bg-slate-200" />
-            ) : (
-              <span
-                className="mt-1 text-4xl font-black tracking-tight text-slate-900"
-              >
-                {value}
-              </span>
-            )}
-            <p className="text-[10px] font-medium text-slate-400 mt-1">{subtitle}</p>
-          </div>
-          <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tone}`}>
-            {Icon}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-          Live
-        </div>
-      </PremiumCardContent>
-    </PremiumCard>
-  );
-}
+import { useAuth } from "../hooks";
 
 export default function DashboardPage() {
-  const navigate = useNavigate();
+  const { hasPermission } = useAuth();
   const { data, isLoading, isError: hasError } = useQuery({
     queryKey: ["dashboard", "stats"],
     queryFn: async () => (await api.get<{
@@ -77,171 +17,41 @@ export default function DashboardPage() {
   const stats = data?.stats;
   const recentAdmissions = data?.recentAdmissions ?? [];
 
-  const welcomeMessages = [
-    "Good morning! Ready for a productive day?",
-    "Welcome back, Principal. Here's your school overview.",
-    "Great things are happening at your school today.",
-    "Your dashboard, beautifully organized.",
+  const metrics = [
+    ["Students", stats?.totalStudents],
+    ["Teachers", stats?.totalTeachers],
+    ["Classes", stats?.totalClasses],
+    ["Collected today", stats && formatCurrency(stats.todayCollection)],
+    ["Attendance", stats && `${stats.attendanceRate}%`],
+    ["Pending fees", stats?.pendingFees],
   ];
-  const welcomeMessage = welcomeMessages[new Date().getDay() % welcomeMessages.length];
+  const actions = [
+    { label: "Admit a student", path: "/students", state: { openAdmission: true }, permission: "students:write", icon: UserPlus },
+    { label: "Mark attendance", path: "/attendance", permission: "attendance:write", icon: CalendarCheck },
+    { label: "Manage fees", path: "/fees", permission: "fees:read", icon: Receipt },
+  ].filter(action => hasPermission(action.permission));
 
-  return (
-    <div className="min-h-screen bg-slate-50 relative overflow-x-hidden">
-      {/* Background glow orbs */}
-
-
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-10">
-          <GlassPanel className="section-masthead mb-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Sparkles className="h-5 w-5 text-primary-600" aria-hidden="true" />
-                  <h1 className="text-2xl font-black text-slate-900 tracking-tight">School Dashboard</h1>
-                </div>
-                <p className="text-slate-500 text-sm leading-relaxed">{welcomeMessage}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                  <Calendar className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today</p>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-                  </p>
-                </div>
-
-              </div>
-            </div>
-          </GlassPanel>
-
-          {/* Stats Grid */}
-          {hasError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-rose-800">Failed to load dashboard data</p>
-                  <p className="text-xs text-rose-600">School figures are currently unavailable.</p>
-                </div>
-              </div>
-            </div>
-          )}
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
-            <StatCard title="Students" value={stats?.totalStudents ?? "—"} icon={<Users className="h-5 w-5" />} tone="bg-blue-50 text-blue-600" subtitle="Enrolled learners" isLoading={isLoading} />
-            <StatCard title="Teachers" value={stats?.totalTeachers ?? "—"} icon={<UserCheck className="h-5 w-5" />} tone="bg-emerald-50 text-emerald-600" subtitle="Active faculty" isLoading={isLoading} />
-            <StatCard title="Classes" value={stats?.totalClasses ?? "—"} icon={<Building2 className="h-5 w-5" />} tone="bg-violet-50 text-violet-600" subtitle="Learning spaces" isLoading={isLoading} />
-            <StatCard title="Collection" value={stats ? formatCurrency(stats.todayCollection) : "—"} icon={<DollarSign className="h-5 w-5" />} tone="bg-amber-50 text-amber-600" subtitle="Today's revenue" isLoading={isLoading} />
-            <StatCard title="Attendance" value={stats ? `${stats.attendanceRate}%` : "—"} icon={<Calendar className="h-5 w-5" />} tone="bg-orange-50 text-orange-600" subtitle="Daily average" isLoading={isLoading} />
-            <StatCard title="Pending Fees" value={stats?.pendingFees ?? "—"} icon={<TrendingUp className="h-5 w-5" />} tone="bg-rose-50 text-rose-600" subtitle="Requires attention" isLoading={isLoading} />
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="grid gap-6 lg:grid-cols-3 mb-10">
-          <PremiumCard hover glass className="h-full">
-            <PremiumCardHeader>
-              <h3 className="text-lg font-bold text-slate-900">Admit New Student</h3>
-              <p className="text-sm text-slate-500 mt-1">Welcome a new learner to your school</p>
-            </PremiumCardHeader>
-            <PremiumCardContent className="pt-0">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
-                <Users className="h-8 w-8" aria-hidden="true" />
-              </div>
-              <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                Collect admission details, assign class & section, and generate student ID instantly.
-              </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/students", { state: { openAdmission: true } })}>
-                Add Student <ArrowUpRight className="ml-2 h-3 w-3" />
-              </PremiumButton>
-            </PremiumCardContent>
-          </PremiumCard>
-
-          <PremiumCard hover glass className="h-full">
-            <PremiumCardHeader>
-              <h3 className="text-lg font-bold text-slate-900">Mark Attendance</h3>
-              <p className="text-sm text-slate-500 mt-1">Quick daily attendance entry</p>
-            </PremiumCardHeader>
-            <PremiumCardContent className="pt-0">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-4">
-                <ShieldCheck className="h-8 w-8" aria-hidden="true" />
-              </div>
-              <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                Select class & section, mark present/absent for each student, and save in one click.
-              </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/attendance")}>
-                Mark Attendance <ArrowUpRight className="ml-2 h-3 w-3" />
-              </PremiumButton>
-            </PremiumCardContent>
-          </PremiumCard>
-
-          <PremiumCard hover className="h-full">
-            <PremiumCardHeader>
-              <h3 className="text-lg font-bold text-slate-900">Manage Fees</h3>
-              <p className="text-sm text-slate-500 mt-1">Track collections & dues</p>
-            </PremiumCardHeader>
-            <PremiumCardContent className="pt-0">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 mb-4">
-                <DollarSign className="h-8 w-8" aria-hidden="true" />
-              </div>
-              <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                View outstanding fees, record payments, and generate receipts for parents.
-              </p>
-              <PremiumButton variant="gradient" size="sm" className="w-full" onClick={() => navigate("/fees")}>
-                Manage Fees <ArrowUpRight className="ml-2 h-3 w-3" />
-              </PremiumButton>
-            </PremiumCardContent>
-          </PremiumCard>
-        </div>
-
-        {/* Recent Activity */}
-        <PremiumCard hover className="h-full">
-          <PremiumCardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">Recent Admissions</h3>
-              <Badge variant="secondary">{recentAdmissions.length}</Badge>
-            </div>
-
-          </PremiumCardHeader>
-          <PremiumCardContent className="pt-0">
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {isLoading ? (
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {[...Array(6)].map((_, i) => (
-                    <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-200" />
-                  ))}
-                </div>
-              ) : recentAdmissions.length === 0 ? (
-                <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 px-6 py-12 text-center">
-                  <Users className="h-8 w-8 mx-auto text-slate-300 mb-3" aria-hidden="true" />
-                  <p className="text-sm font-medium text-slate-600">No admissions yet</p>
-                  <p className="text-xs text-slate-400 mt-1">Start by adding your first student</p>
-                </div>
-              ) : (
-                recentAdmissions.map((student) => (
-                  <div
-                    key={student._id}
-                    className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 transition-all hover:bg-slate-50 hover:border-slate-200 group"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 font-bold text-sm">
-                      {student.firstName?.charAt(0)}{student.lastName?.charAt(0)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900">{student.firstName} {student.lastName}</p>
-                      <p className="text-xs text-slate-500">{student.admissionNo}</p>
-                    </div>
-                    <Badge variant="secondary">{student.admissionNo}</Badge>
-                  </div>
-                ))
-              )}
-            </div>
-          </PremiumCardContent>
-        </PremiumCard>
+  return <div className="school-overview">
+    <header><h1>School dashboard</h1></header>
+    {hasError && <p role="alert" className="my-4 text-sm text-red-700">School figures are currently unavailable.</p>}
+    <dl className="overview-metrics" aria-busy={isLoading}>
+      {metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{isLoading ? "…" : value ?? "—"}</dd></div>)}
+    </dl>
+    <div className="overview-columns">
+      <section><div className="overview-section-title"><h2>Recent admissions</h2>
+        {hasPermission("students:read") && <Link to="/students">Student directory <ArrowRight size={14} /></Link>}
       </div>
+      {isLoading ? <p role="status">Loading admissions…</p> : hasError ? <p>Admissions are unavailable.</p> : recentAdmissions.length === 0 ? <p>No admissions yet.</p> :
+        <ul className="admission-register">{recentAdmissions.map(student => <li key={student._id}>
+          <span className="register-initials" aria-hidden="true">{student.firstName?.[0]}{student.lastName?.[0]}</span>
+          <span>{student.firstName} {student.lastName}</span><span>{student.admissionNo}</span>
+        </li>)}</ul>}
+      </section>
+      {actions.length > 0 && <section><div className="overview-section-title"><h2>Daily tasks</h2></div>
+        {actions.map(({ path, state, label, icon: Icon }) => <Link className="overview-task" to={path} state={state} key={path}>
+          <Icon size={18} /><span>{label}</span><ArrowRight size={15} />
+        </Link>)}
+      </section>}
     </div>
-  );
+  </div>;
 }

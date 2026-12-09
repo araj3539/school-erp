@@ -5,16 +5,16 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: "#f0f9ff",
-          100: "#e0f2fe",
-          200: "#bae6fd",
-          300: "#7dd3fc",
-          400: "#38bdf8",
-          500: "#0ea5e9",
-          600: "#0284c7",
-          700: "#0369a1",
-          800: "#075985",
-          900: "#0c4a6e"
+          50: "#f0f6f2",
+          100: "#dfede4",
+          200: "#bfd9c9",
+          300: "#99c2a8",
+          400: "#6aa283",
+          500: "#478363",
+          600: "#2d674b",
+          700: "#205239",
+          800: "#1b422f",
+          900: "#183829"
         },
         gray: {
           50: "#f8fafc",
@@ -31,9 +31,10 @@ export default {
         }
       },
       borderRadius: {
-        md: "12px",
-        lg: "16px",
-        xl: "18px"
+        md: "6px",
+        lg: "8px",
+        xl: "10px",
+        "2xl": "12px"
       },
       boxShadow: {
         card: "0 1px 2px rgba(15, 23, 42, 0.04)",

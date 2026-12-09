@@ -1,5 +1,6 @@
 import { Bell, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../../store/authStore";
 import { useUIStore } from "../../store/uiStore";
 import { useAuth } from "../../hooks";
 
@@ -7,6 +8,7 @@ export function Header() {
   const { sidebarOpen, toggleSidebar } = useUIStore();
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const school = useAuthStore(state => state.availableSchools.find(item => item.id === state.activeSchoolId)?.name);
   const today = new Date();
   const initials = user?.email?.charAt(0).toUpperCase() || "U";
   const canViewNotifications = ["notices:read", "notices:read:own", "notices:read:child"].some(hasPermission);
@@ -18,14 +20,7 @@ export function Header() {
           <button type="button" onClick={toggleSidebar} aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={sidebarOpen} aria-controls="app-sidebar" className="focus-ring inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden">
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="min-w-0 lg:hidden">
-            <p className="truncate text-base font-bold tracking-tight text-slate-950">School ERP</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-600">Management workspace</p>
-          </div>
-          <div className="hidden lg:block">
-            <p className="text-sm font-semibold text-slate-900">Good to see you</p>
-            <p className="mt-0.5 text-xs text-slate-500">{today.toLocaleDateString("en-IN", { weekday: "long", month: "long", day: "numeric" })}</p>
-          </div>
+          <p className="truncate text-sm font-semibold text-slate-800">{school || "School ERP"}</p>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">

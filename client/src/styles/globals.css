@@ -51,7 +51,7 @@
   .segmented-tabs__indicator { @apply pointer-events-none absolute inset-0 -z-10 rounded-lg bg-white shadow-sm; }
   .segmented-tabs__tab { @apply relative z-0 isolate min-h-9 rounded-lg px-3 text-xs font-bold text-slate-500 transition-colors; }
   .segmented-tabs__tab--active { @apply text-slate-950; }
-  .shortcut-trigger { @apply fixed bottom-4 left-4 z-40 hidden h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-2.5 text-[10px] font-bold text-slate-500 shadow-lg backdrop-blur-md transition hover:-translate-y-0.5 hover:text-slate-900 sm:inline-flex; }
+  .shortcut-trigger { @apply fixed bottom-4 right-4 z-40 hidden h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-2.5 text-[10px] font-bold text-slate-500 shadow-lg backdrop-blur-md transition hover:-translate-y-0.5 hover:text-slate-900 sm:inline-flex; }
   .shortcut-overlay { @apply fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-sm; }
   .shortcut-panel { @apply w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-white/95 shadow-[0_24px_80px_rgba(15,23,42,0.24)] backdrop-blur-xl; }
   .btn { @apply inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold tracking-[-0.01em] transition-[background-color,border-color,box-shadow,color,opacity,transform] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
@@ -105,7 +105,7 @@
 #main-content table th, #portal-main table th { letter-spacing: .01em; }
 :where(a, button, [tabindex="0"]):focus-visible { outline: 2px solid #177877; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-  #main-content > :first-child, #portal-main > :first-child, .entry-form > div { animation: workspace-enter .22s ease-out both; }
+  .entry-form > div { animation: workspace-enter .22s ease-out both; }
   @keyframes workspace-enter { from { opacity: .4; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 }
 @media (max-width: 767px) {
@@ -132,19 +132,40 @@
 #app-sidebar nav .nav-destination[aria-current] { background: #c2ebcc; color: #153930; box-shadow: none; }
 #app-sidebar nav .nav-destination[aria-current] svg { color: inherit; }
 #app-sidebar nav a:focus-visible { outline-color: #c2ebcc; }
-#main-content .section-masthead { background-color: #e7efe6; background-image: repeating-radial-gradient(ellipse at 105% 120%, transparent 0 22px,#486b5414 23px 24px); border: 1px solid #cedccd; border-radius: 1.1rem; backdrop-filter: none; }
-#main-content .section-masthead h1, #main-content header h1 { font: 500 clamp(1.85rem,3.4vw,3rem)/1.1 Georgia,serif; color: #163a34; letter-spacing: -.045em; }
-#main-content .section-masthead p { color: #435e54; }
-@media(max-width:639px) { #main-content .section-masthead > div { padding: 1rem; } }
 
-:is(#portal-main,#main-content) header:has(h1) {
-  padding: clamp(1rem,2.5vw,2.2rem);
-  border: 1px solid #cdded3;
-  border-inline-start: 4px solid #45806c;
-  border-radius: 1rem;
-  background: linear-gradient(110deg,#edf4ec,#fbfcf7);
+#main-content .section-masthead, :is(#main-content,#portal-main) header:has(h1) {
+  border: 0;
+  border-bottom: 1px solid #cbd3cb;
+  border-radius: 0;
+  background: transparent;
+  padding: .5rem 0 1.35rem;
+  backdrop-filter: none;
 }
-#portal-main h1 { font: 500 clamp(1.85rem,3.4vw,3rem)/1.12 Georgia,serif; }
+#main-content .section-masthead > div { padding: 0; }
+:is(#main-content,#portal-main) h1 {
+  font-family: Georgia, Cambria, serif;
+  font-size: clamp(1.95rem,3.1vw,3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+:is(#main-content,#portal-main) section.bg-slate-950:has(h1) { background-color: #193d34; }
+.school-overview { max-width: 84rem; margin-inline: auto; }
+.overview-metrics { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin: 1.75rem 0 2.75rem; border-block: 1px solid #cbd3cb; background: #fff; }
+.overview-metrics > div { min-width: 0; padding: 1.1rem; border-inline-end: 1px solid #e1e6df; }
+.overview-metrics dt { font-size: .78rem; color: #51615a; }
+.overview-metrics dd { margin-top: .45rem; font: 500 clamp(1.2rem,2.3vw,2.2rem)/1.15 Georgia,serif; color: #173d2d; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
+.overview-columns { display: grid; grid-template-columns: minmax(0,2fr) minmax(14rem,1fr); gap: clamp(1.4rem,4vw,4rem); }
+.overview-section-title { min-height: 3.1rem; display:flex; align-items:center; justify-content:space-between; gap: 1rem; border-bottom: 2px solid #304a3e; }
+.overview-section-title h2 { font-size: 1.1rem; font-weight: 650; letter-spacing: -.03em; }
+.overview-section-title a { display: inline-flex; gap:.45rem; align-items:center; color:#28583b; font-size:.8rem; }
+.overview-columns section > p { padding-block: 1.25rem; color: #59675f; font-size:.875rem; }
+.admission-register li, .overview-task { display:flex; align-items:center; gap:.8rem; padding:.9rem .15rem; border-bottom:1px solid #dce2db; font-size:.875rem; }
+.register-initials { width:2rem; height:2rem; display:grid; place-items:center; background:#e8eee6; color:#315640; font-size:.7rem; font-weight:650; border-radius:50%; }
+.admission-register li > :last-child, .overview-task svg:last-child { margin-left:auto; color:#53685a; }
+.overview-task:hover, .overview-section-title a:hover { color: #205239; text-decoration:underline; }
+@media (max-width:1050px) { .overview-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:680px) { .overview-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:1.5rem; } .overview-columns { grid-template-columns:1fr; } }
 :is(#portal-main,#main-content) table thead tr { background-color: #edf3ef; }
 :is(#portal-main,#main-content) table thead th { color: #405c52; }
 [aria-label="Portal sidebar"] nav { background: #18393b; }
@@ -153,3 +174,10 @@
 [aria-label="Portal sidebar"] nav a:hover { background: #305450; color: white; }
 [aria-label="Portal sidebar"] nav a[aria-current="page"] { background: #bce4c9; color: #123c30; box-shadow: none; }
 [aria-label="Portal sidebar"] nav a[aria-current="page"] svg { color: inherit; }
+
+.operation-directory { max-width: 58rem; }
+.operation-directory a { display:grid; grid-template-columns:2rem 1fr auto; align-items:center; gap:1rem; padding:1.15rem .6rem; border-bottom:1px solid #d9e0d9; }
+.operation-directory a:hover { background:#edf3ee; }
+.operation-directory svg { color:#365d48; }
+.operation-directory h2 { font-weight:650; }
+.operation-directory p { margin-top:.2rem; font-size:.875rem; color:#59675f; }
