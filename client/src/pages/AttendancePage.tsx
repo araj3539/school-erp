@@ -84,7 +84,7 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent relative overflow-x-hidden pb-12">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100/50 relative overflow-x-hidden pb-12">
 
 
       <div className="max-w-7xl mx-auto">
@@ -94,7 +94,9 @@ export default function AttendancePage() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
                 <div className="flex items-center gap-3 mb-3">
-                  
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-cyan-700 text-white shadow-lg shadow-cyan-500/30">
+                    <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                  </div>
                   <h1 className="text-3xl font-black text-slate-900 tracking-tight">Attendance</h1>
                 </div>
                 <p className="text-slate-500 text-sm leading-relaxed">Mark daily attendance for students by class and section. All entries are audited and timestamped.</p>
