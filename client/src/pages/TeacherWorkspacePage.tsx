@@ -73,7 +73,7 @@ export default function TeacherWorkspacePage() {
   if (isError || !data) return <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">Unable to load your teaching workspace. <button type="button" className="font-semibold underline" onClick={() => refetch()}>Try again</button></div>;
 
   return <div className="space-y-6">
-    <section className="overflow-hidden rounded-2xl bg-slate-950 px-5 py-6 text-white sm:px-7">
+    <section className="overflow-hidden rounded-2xl bg-primary-950 px-5 py-6 text-white sm:px-7">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">Teacher workspace</p><h1 className="mt-2 text-2xl font-bold tracking-tight">Good day, {data.teacher.firstName}</h1><p className="mt-1 max-w-2xl text-sm text-slate-300">Your timetable, attendance, homework and important messages in one daily view.</p></div>
         <Input label="Working date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full sm:w-48" />

@@ -39,7 +39,7 @@ export default function FeesPage() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white shadow-lg shadow-amber-500/30">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-lg shadow-primary-600/30">
                     <DollarSign className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <h1 className="text-3xl font-black text-slate-900 tracking-tight">Fee Management</h1>
@@ -47,7 +47,7 @@ export default function FeesPage() {
                 <p className="text-slate-500 text-sm leading-relaxed">Track collections, record payments, and review outstanding balances.</p>
               </div>
               <div className="flex items-center justify-end gap-3">
-                <Button onClick={() => setStructureModalOpen(true)} className="bg-slate-900 text-white hover:bg-slate-800 px-6 py-3 text-sm font-semibold rounded-2xl transition-all">
+                <Button onClick={() => setStructureModalOpen(true)} className="bg-primary-600 text-white hover:bg-primary-700 px-6 py-3 text-sm font-semibold rounded-2xl transition-all">
                   <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Add Structure
                 </Button>
               </div>

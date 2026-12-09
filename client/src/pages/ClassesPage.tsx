@@ -169,7 +169,7 @@ export default function ClassesPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-600">Academics · Structure</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600">Academics · Structure</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Classes & academics</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">Organize classes, sections and subjects in one focused workspace for the academic team.</p>
         </div>

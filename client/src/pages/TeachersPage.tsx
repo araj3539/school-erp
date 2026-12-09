@@ -195,7 +195,7 @@ export default function TeachersPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-600">People · Faculty</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600">People · Faculty</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Teachers</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">Manage faculty records, assignments and employment status from one focused workspace.</p>
         </div>

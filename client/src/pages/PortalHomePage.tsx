@@ -52,7 +52,7 @@ export default function PortalHomePage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-8 text-white sm:px-8 sm:py-10">
+      <section className="relative overflow-hidden rounded-3xl bg-primary-950 px-6 py-8 text-white sm:px-8 sm:py-10">
         <div className="absolute right-[-4rem] top-[-5rem] h-48 w-48 rounded-full border-[32px] border-primary-400/20" aria-hidden="true" />
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-300">{content.eyebrow}</p>
         <h1 className="mt-3 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">{content.title}</h1>
