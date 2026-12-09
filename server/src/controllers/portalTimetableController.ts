@@ -42,10 +42,10 @@ export async function getPortalTimetable(req: Request, res: Response, next: Next
       const student: any = scope.students[0];
       if (!student.classId) return res.json({ academicYear, students: scope.selectableStudents.map(formatStudent), entries: [] });
       filter.classId = student.classId._id || student.classId;
-      filter.$or = student.sectionId ? [{ sectionId: student.sectionId._id || student.sectionId }, { sectionId: { $exists: false } }] : [{ sectionId: { $exists: false } }];
+      filter.$or = student.sectionId ? [{ sectionId: student.sectionId._id || student.sectionId }, { sectionId: null }] : [{ sectionId: null }];
     } else {
       if (!scope.classIds.length) return res.json({ academicYear, students: scope.selectableStudents.map(formatStudent), entries: [] });
-      filter.$or = scope.classIds.flatMap((classId: any) => [{ classId, sectionId: { $exists: false } }, { classId, sectionId: { $in: scope.students.filter((s: any) => s.classId && s.sectionId && (s.classId._id || s.classId).toString() === classId.toString()).map((s: any) => s.sectionId._id || s.sectionId) } }]);
+      filter.$or = scope.classIds.flatMap((classId: any) => [{ classId, sectionId: null }, { classId, sectionId: { $in: scope.students.filter((s: any) => s.classId && s.sectionId && (s.classId._id || s.classId).toString() === classId.toString()).map((s: any) => s.sectionId._id || s.sectionId) } }]);
     }
     const entries = await Timetable.find(filter).populate("classId sectionId subjectId teacherId").sort({ dayOfWeek: 1, startTime: 1 }).limit(100).lean();
     res.json({ academicYear, students: scope.selectableStudents.map(formatStudent), selectedStudentId: scope.students.length === 1 ? scope.students[0]._id : null, entries: entries.map((item: any) => ({ _id: item._id, dayOfWeek: item.dayOfWeek, startTime: item.startTime, endTime: item.endTime, periodLabel: item.periodLabel || "", roomNumber: item.roomNumber || "", subject: item.subjectId?.name || "Subject", teacher: item.teacherId ? `${item.teacherId.firstName || ""} ${item.teacherId.lastName || ""}`.trim() : "", class: item.classId?.displayName || "Class", section: item.sectionId?.name || "" })) });

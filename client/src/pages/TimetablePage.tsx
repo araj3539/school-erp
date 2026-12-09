@@ -1,3 +1,4 @@
+import { loadPages } from "../lib/loadPages";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save } from "lucide-react";
@@ -47,22 +48,6 @@ const EMPTY_FORM: TimetableForm = {
   roomNumber: "",
   periodLabel: "Period 1",
 };
-
-async function loadPages(
-  path: string,
-  filters = new URLSearchParams(),
-  signal?: AbortSignal,
-) {
-  const rows = [];
-  for (let page = 1; ; page++) {
-    const params = new URLSearchParams(filters);
-    params.set("limit", "100");
-    params.set("page", String(page));
-    const { data } = await api.get(path, { params, signal });
-    rows.push(...data.data);
-    if (page >= data.pagination.totalPages) return { data: rows };
-  }
-}
 
 export default function TimetablePage() {
   const [demo, setDemo] = useState(false);
@@ -292,7 +277,7 @@ export default function TimetablePage() {
   });
   return (
     <div className="space-y-6 pb-8">
-      <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-950">
             {title}
@@ -307,7 +292,7 @@ export default function TimetablePage() {
                   : `${entries.length} scheduled periods`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
             aria-pressed={demo}
@@ -322,7 +307,7 @@ export default function TimetablePage() {
             </Button>
           )}
         </div>
-      </section>
+      </header>
 
       {canWrite && !demo && (
         <Card>

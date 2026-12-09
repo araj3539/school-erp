@@ -21,7 +21,7 @@ const NoticeFieldsSchema = z.object({ title: z.string().trim().min(2).max(160), 
 const validateNoticeDatesAndTarget = (value: any, ctx: z.RefinementCtx) => { if (value.expiresAt && value.expiresAt <= value.publishAt) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["expiresAt"], message: "Expiry must be after publication time" }); if (value.audience === "school" && (value.classId || value.sectionId)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["audience"], message: "School notices cannot target a class or section" }); if (value.audience === "class" && (!value.classId || value.sectionId)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["classId"], message: "Class notices require a class and no section" }); if (value.audience === "section" && (!value.classId || !value.sectionId)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["sectionId"], message: "Section notices require a class and section" }); };
 export const CreateNoticeSchema = NoticeFieldsSchema.superRefine(validateNoticeDatesAndTarget);
 export const UpdateNoticeSchema = NoticeFieldsSchema.partial().superRefine(validateNoticeDatesAndTarget);
-export const NoticeQuerySchema = PaginationSchema.extend({ priority: NoticePrioritySchema.optional(), includeUnpublished: z.coerce.boolean().default(false) });
+export const NoticeQuerySchema = PaginationSchema.extend({ priority: NoticePrioritySchema.optional(), includeUnpublished: z.union([z.boolean(), z.enum(["true", "false"])]).transform(value => value === true || value === "true").default(false) });
 
 export const TimetableDaySchema = z.number().int().min(1).max(7);
 export const TimetableTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must use HH:mm format");

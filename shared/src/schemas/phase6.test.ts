@@ -15,6 +15,7 @@ describe("phase 6 notice schemas", () => {
   it("requires class and section for a section notice", () => expect(CreateNoticeSchema.safeParse({ title: "Section notice", message: "Test", audience: "section", classId: ids.classId }).success).toBe(false));
   it("rejects a school notice with class targeting", () => expect(CreateNoticeSchema.safeParse({ title: "Bad target", message: "Test", audience: "school", classId: ids.classId }).success).toBe(false));
   it("rejects expiry before publication", () => expect(CreateNoticeSchema.safeParse({ title: "Bad dates", message: "Test", audience: "school", publishAt: "2026-09-05T10:00:00Z", expiresAt: "2026-09-04T10:00:00Z" }).success).toBe(false));
+  it("keeps unpublished notices hidden for a false query string", () => expect(NoticeQuerySchema.parse({ includeUnpublished: "false" }).includeUnpublished).toBe(false));
   it("coerces includeUnpublished", () => expect(NoticeQuerySchema.parse({ page: "1", limit: "20", includeUnpublished: "true" }).includeUnpublished).toBe(true));
 });
 

@@ -60,7 +60,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   setActiveSchoolId: (schoolId) => {
     const { user, availableSchools } = get();
     if (!user || user.role !== "super_admin") return;
-    if (!schoolId || availableSchools.some((school) => school.id === schoolId)) set({ activeSchoolId: schoolId });
+    if (schoolId === get().activeSchoolId) return;
+    if (!schoolId || availableSchools.some((school) => school.id === schoolId)) {
+      set(state => ({ activeSchoolId: schoolId, sessionVersion: state.sessionVersion + 1 }));
+    }
   },
 
   initializeAuth: async () => {

@@ -1,3 +1,4 @@
+import { loadPages } from "../lib/loadPages";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ClipboardList, Plus } from "lucide-react";
@@ -31,7 +32,7 @@ export default function TeacherHomeworkPage() {
   const [dueDate, setDueDate] = useState(today());
 
   const optionsQuery = useQuery<OptionData>({ queryKey: ["teacher", "homework", "options"], queryFn: async () => (await api.get("/portal/teacher/homework/options")).data });
-  const homeworkQuery = useQuery<{ data: Homework[] }>({ queryKey: ["teacher", "homework", classId, sectionId, subjectId], queryFn: async () => { const params = new URLSearchParams({ limit: "50" }); if (classId) params.set("classId", classId); if (sectionId) params.set("sectionId", sectionId); if (subjectId) params.set("subjectId", subjectId); return (await api.get(`/portal/teacher/homework?${params}`)).data; }, enabled: optionsQuery.isSuccess });
+  const homeworkQuery = useQuery<{ data: Homework[] }>({ queryKey: ["teacher", "homework", classId, sectionId, subjectId], queryFn: async ({ signal }) => { const params = new URLSearchParams({ limit: "50" }); if (classId) params.set("classId", classId); if (sectionId) params.set("sectionId", sectionId); if (subjectId) params.set("subjectId", subjectId); return loadPages("/portal/teacher/homework", params, signal); }, enabled: optionsQuery.isSuccess });
   const options = optionsQuery.data;
   const sections = useMemo(() => (options?.sections ?? []).filter((item) => item.classId === classId), [options, classId]);
   const subjects = useMemo(() => (options?.subjects ?? []).filter((item) => item.classIds.includes(classId)), [options, classId]);

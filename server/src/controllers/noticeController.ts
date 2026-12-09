@@ -11,11 +11,14 @@ const canManage = (req: Request) => req.user!.role === UserRole.SUPER_ADMIN || r
 
 async function validateTarget(req: Request, data: any) {
   const schoolId = getTenantId(req);
+  if (data.expiresAt && new Date(data.expiresAt) <= new Date(data.publishAt)) {
+    throw AppError.badRequest("Expiry must be after publication time");
+  }
   if (data.audience === "school") return;
   const klass = await Class.findOne({ _id: data.classId, schoolId }).select("_id").lean();
   if (!klass) throw AppError.badRequest("Class must belong to this school");
   if (data.audience === "section") {
-    const section = await Section.findOne({ _id: data.sectionId, classId: data.classId }).select("_id").lean();
+    const section = await Section.findOne({ _id: data.sectionId, classId: data.classId, schoolId }).select("_id").lean();
     if (!section) throw AppError.badRequest("Section must belong to the selected class");
   }
 }
@@ -62,7 +65,7 @@ export async function getNotices(req: Request, res: Response, next: NextFunction
     if (q.priority) filter.priority = q.priority;
     const skip = (q.page - 1) * q.limit;
     const [data, total] = await Promise.all([
-      Notice.find(filter).populate("classId sectionId createdBy").sort({ priorityRank: -1, publishAt: -1 }).skip(skip).limit(q.limit).lean(),
+      Notice.find(filter).populate("classId sectionId createdBy").sort({ priorityRank: -1, publishAt: -1, _id: -1 }).skip(skip).limit(q.limit).lean(),
       Notice.countDocuments(filter),
     ]);
     res.json({ data, pagination: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) } });
@@ -87,6 +90,8 @@ export async function updateNotice(req: Request, res: Response, next: NextFuncti
     const existing: any = await Notice.findOne(tenantFilter(req, { _id: id }));
     if (!existing) throw AppError.notFound("Notice not found");
     const data: any = req.validatedBody;
+    if (data.audience === "school") data.classId = undefined;
+    if (data.audience === "school" || data.audience === "class") data.sectionId = undefined;
     const merged = { ...existing.toObject(), ...data };
     await validateTarget(req, merged);
     const before = { title: existing.title, audience: existing.audience, classId: existing.classId?.toString(), sectionId: existing.sectionId?.toString(), publishAt: existing.publishAt, expiresAt: existing.expiresAt };

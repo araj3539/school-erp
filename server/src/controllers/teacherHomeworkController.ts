@@ -66,7 +66,7 @@ export async function getTeacherHomework(req: Request, res: Response, next: Next
     const filter: any = { schoolId };
     if (academicYear) filter.academicYearId = academicYear;
     if (classId) filter.classId = classId;
-    if (sectionId) filter.sectionId = sectionId;
+    if (sectionId) filter.sectionId = { $in: [sectionId, null] };
     if (subjectId) filter.subjectId = subjectId;
 
     const scope = [
@@ -78,7 +78,7 @@ export async function getTeacherHomework(req: Request, res: Response, next: Next
 
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
-      Homework.find(filter).populate("classId sectionId subjectId academicYearId createdBy").sort({ dueDate: 1, assignedDate: -1, createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Homework.find(filter).populate("classId sectionId subjectId academicYearId createdBy").sort({ dueDate: 1, assignedDate: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       Homework.countDocuments(filter),
     ]);
     return res.json({ data: data.map(publicHomework), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });

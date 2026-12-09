@@ -1,3 +1,4 @@
+import { loadPages } from "../lib/loadPages";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Download, Paperclip } from "lucide-react";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
@@ -10,7 +11,7 @@ export default function PortalHomeworkPage() {
   const isParent = user?.role === "parent";
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["portal", "homework", user?.role],
-    queryFn: async () => (await api.get("/homework?page=1&limit=50")).data,
+    queryFn: ({ signal }) => loadPages("/homework", undefined, signal),
     enabled: Boolean(user),
   });
   const homework = data?.data ?? [];

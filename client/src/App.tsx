@@ -1,3 +1,4 @@
+import { PageLoader } from "./components/ui/Spinner";
 import { RouterProvider } from "react-router-dom";
 import { Toaster } from "./components/ui/Toaster";
 import { useUIStore } from "./store/uiStore";
@@ -14,7 +15,7 @@ function App() {
   }, [initializeAuth]);
 
   if (!hasHydrated) {
-    return null;
+    return <PageLoader fullScreen />;
   }
 
   return (

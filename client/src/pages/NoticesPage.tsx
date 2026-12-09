@@ -1,3 +1,5 @@
+import { ErrorState } from "../components/ui/ErrorState";
+import { loadPages } from "../lib/loadPages";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Plus, Save, Search, Sparkles, X } from "lucide-react";
@@ -14,6 +16,7 @@ export default function NoticesPage() {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canWrite = hasPermission("notices:write");
+  const [reading, setReading] = useState<{ title: string; message: string } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -38,9 +41,9 @@ export default function NoticesPage() {
     queryKey: ["sections", "notices", classId], enabled: canWrite && !!classId && audience === "section",
     queryFn: async () => (await api.get(`/academics/sections?classId=${classId}`)).data,
   });
-  const { data: noticesData } = useQuery({
+  const { data: noticesData, isLoading, isError, refetch } = useQuery({
     queryKey: ["notices"],
-    queryFn: async () => (await api.get("/notices?limit=100&includeUnpublished=true")).data,
+    queryFn: ({ signal }) => loadPages("/notices", new URLSearchParams({ includeUnpublished: String(canWrite) }), signal),
   });
   const { data: templatesData } = useQuery({
     queryKey: ["notification-templates"], enabled: canWrite,
@@ -89,7 +92,7 @@ export default function NoticesPage() {
   }), [noticesData?.data, search, priorityFilter, audienceFilter]);
 
   const columns = [
-    { key: "title", header: "Message", render: (item: any) => <div><p className="font-medium text-gray-900">{item.title}</p><p className="mt-1 line-clamp-2 text-xs text-gray-500">{item.message}</p></div> },
+    { key: "title", header: "Message", render: (item: any) => <div><button type="button" onClick={() => setReading(item)} className="text-left font-semibold text-teal-800 hover:underline">{item.title}</button><p className="mt-1 line-clamp-2 text-xs text-gray-500">{item.message}</p></div> },
     { key: "priority", header: "Priority", render: (item: any) => <span className="capitalize">{item.priority}</span> },
     { key: "audience", header: "Audience", render: (item: any) => <span className="capitalize">{item.audience}</span> },
     { key: "publishAt", header: "Publishes", render: (item: any) => new Date(item.publishAt).toLocaleString() },
@@ -97,16 +100,19 @@ export default function NoticesPage() {
   ];
 
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><div className="flex items-center gap-2"><Megaphone className="h-6 w-6" /><h1 className="text-2xl font-bold text-gray-900">Communication Center</h1></div><p className="mt-1 text-sm text-gray-500">Create targeted school communications, reuse approved templates, and schedule announcements.</p></div>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><div className="flex items-center gap-2"><Megaphone className="h-6 w-6" /><h1 className="text-2xl font-bold text-gray-900">Notice board</h1></div><p className="mt-1 text-sm text-gray-500">Create targeted school communications, reuse approved templates, and schedule announcements.</p></div>
       {canWrite && <Button onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4" />New communication</Button>}
-    </div>
+    </header>
     <div className="grid gap-4 md:grid-cols-3">
-      <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total scheduled</p><p className="mt-2 text-2xl font-semibold">{noticesData?.data?.length ?? 0}</p></CardContent></Card>
+      <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total notices</p><p className="mt-2 text-2xl font-semibold">{noticesData?.data?.length ?? 0}</p></CardContent></Card>
       <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Reusable templates</p><p className="mt-2 text-2xl font-semibold">{templatesData?.templates?.length ?? 0}</p></CardContent></Card>
       <Card><CardContent><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Visible after publish</p><p className="mt-2 text-sm font-medium text-gray-700">In-app delivery follows recipient permissions and notification preferences.</p></CardContent></Card>
     </div>
-    <Card><CardHeader><div className="flex flex-wrap items-center gap-3"><div className="relative min-w-[220px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" /><Input aria-label="Search communications" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search messages..." className="pl-9" /></div><Select aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></Select><Select aria-label="Filter by audience" value={audienceFilter} onChange={(event) => setAudienceFilter(event.target.value)}><option value="all">All audiences</option><option value="school">School</option><option value="class">Class</option><option value="section">Section</option></Select>{(search || priorityFilter !== "all" || audienceFilter !== "all") && <Button variant="secondary" onClick={() => { setSearch(""); setPriorityFilter("all"); setAudienceFilter("all"); }}><X className="mr-1 h-4 w-4" />Clear</Button>}</div></CardHeader><CardContent><Table data={notices} columns={columns} keyExtractor={(item: any) => item._id} emptyMessage="No communications match these filters" /></CardContent></Card>
+    <Card><CardHeader><div className="flex flex-wrap items-center gap-3"><div className="relative min-w-[220px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" /><Input aria-label="Search communications" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search messages..." className="pl-9" /></div><Select aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></Select><Select aria-label="Filter by audience" value={audienceFilter} onChange={(event) => setAudienceFilter(event.target.value)}><option value="all">All audiences</option><option value="school">School</option><option value="class">Class</option><option value="section">Section</option></Select>{(search || priorityFilter !== "all" || audienceFilter !== "all") && <Button variant="secondary" onClick={() => { setSearch(""); setPriorityFilter("all"); setAudienceFilter("all"); }}><X className="mr-1 h-4 w-4" />Clear</Button>}</div></CardHeader><CardContent>{isError ? <ErrorState message="Unable to load notices. " onRetry={() => refetch()} /> : <Table isLoading={isLoading} data={notices} columns={columns} keyExtractor={(item: any) => item._id} emptyMessage="No communications match these filters" />}</CardContent></Card>
+    <Modal isOpen={!!reading} onClose={() => setReading(null)} title={reading?.title || "Notice"}>
+      <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{reading?.message}</p>
+    </Modal>
     <Modal isOpen={createOpen} onClose={resetComposer} title="New communication" size="lg">
       <div className="space-y-4">
         <div className="rounded-lg border border-dashed p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4" />Use a saved template</div><Select label="Template" value="" onChange={(event) => applyTemplate(event.target.value)}><option value="">Choose a template...</option>{(templatesData?.templates || []).map((item: any) => <option key={item._id} value={item._id}>{item.name} · {item.category}</option>)}</Select></div>

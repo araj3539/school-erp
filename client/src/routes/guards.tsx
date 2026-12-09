@@ -1,3 +1,5 @@
+import { ErrorState } from "../components/ui/ErrorState";
+import { PageLoader } from "../components/ui/Spinner";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, useModules } from "../hooks";
 
@@ -33,10 +35,11 @@ export function RequireAnyPermission({ children, permissions }: RequireAnyPermis
 interface RequireModuleProps { children: React.ReactNode; moduleId: string; }
 export function RequireModule({ children, moduleId }: RequireModuleProps) {
   const { isAuthenticated, user } = useAuth();
-  const { isLoading, isError, isModuleEnabled } = useModules();
+  const { isLoading, isError, refetch, isModuleEnabled } = useModules();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (user?.role === "super_admin" && !user.schoolId) return <>{children}</>;
-  if (isLoading) return null;
-  if (isError || !isModuleEnabled(moduleId)) return <Navigate to="/dashboard" replace />;
+  if (isLoading) return <PageLoader />;
+  if (isError) return <ErrorState message="Unable to load school modules." onRetry={() => refetch()} />;
+  if (!isModuleEnabled(moduleId)) return <ErrorState message="This module is disabled for this school." />;
   return <>{children}</>;
 }
