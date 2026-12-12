@@ -3,8 +3,11 @@ import { Types } from "mongoose";
 import { AcademicCalendarEvent, AcademicYear, Class, Section } from "../models/index.js";
 import { AppError } from "../utils/errors.js";
 import { createAuditLog } from "../services/auditLog.js";
+import { getTenantId } from "../utils/tenant.js";
 
-function tenant(req: Request): Types.ObjectId { const id = req.user?.schoolId; if (!id) throw AppError.forbidden("A school context is required"); return new Types.ObjectId(id); }
+function tenant(req: Request): Types.ObjectId {
+  return new Types.ObjectId(getTenantId(req));
+}
 function actor(req: Request): string { const id = req.user?.userId; if (!id) throw AppError.unauthorized("Authenticated user required"); return id; }
 const snapshot = (event: any) => event.toObject() as Record<string, unknown>;
 
@@ -25,11 +28,12 @@ export async function listCalendarEvents(req: Request, res: Response, next: Next
   try {
     const schoolId = tenant(req);
     const filter: Record<string, unknown> = { schoolId, isActive: true };
-    if (req.query.academicYearId) filter.academicYearId = req.query.academicYearId;
-    if (req.query.type) filter.type = req.query.type;
-    if (req.query.startDate || req.query.endDate) {
-      const from = req.query.startDate ? new Date(String(req.query.startDate)) : new Date("1970-01-01");
-      const to = req.query.endDate ? new Date(String(req.query.endDate)) : new Date("2999-12-31");
+    const query = (req.validatedQuery || {}) as Record<string, unknown>;
+    if (query.academicYearId) filter.academicYearId = query.academicYearId;
+    if (query.type) filter.type = query.type;
+    if (query.startDate || query.endDate) {
+      const from = query.startDate ? new Date(String(query.startDate)) : new Date("1970-01-01");
+      const to = query.endDate ? new Date(String(query.endDate)) : new Date("2999-12-31");
       filter.startDate = { $lte: to };
       filter.endDate = { $gte: from };
     }
@@ -40,10 +44,11 @@ export async function listCalendarEvents(req: Request, res: Response, next: Next
 export async function createCalendarEvent(req: Request, res: Response, next: NextFunction) {
   try {
     const schoolId = tenant(req); const userId = actor(req);
-    const { academicYearId, classId, sectionId, appliesTo = "school" } = req.body;
+    const body = (req.validatedBody || req.body) as Record<string, unknown>;
+    const { academicYearId, classId, sectionId, appliesTo = "school" } = body as any;
     const allowed = ["title", "type", "startDate", "endDate", "allDay", "description"];
     const data: Record<string, unknown> = {};
-    for (const key of allowed) { if (req.body[key] !== undefined) data[key] = req.body[key]; }
+    for (const key of allowed) { if (body[key] !== undefined) data[key] = body[key]; }
     if (!await AcademicYear.exists({ _id: academicYearId, schoolId })) throw AppError.notFound("Academic year not found");
     await assertTargetOwnership(schoolId, appliesTo, classId, sectionId);
     const event = await AcademicCalendarEvent.create({ ...data, schoolId, academicYearId, appliesTo, classId: appliesTo === "school" ? undefined : classId, sectionId: appliesTo === "section" ? sectionId : undefined, createdBy: userId });
@@ -55,18 +60,20 @@ export async function createCalendarEvent(req: Request, res: Response, next: Nex
 export async function updateCalendarEvent(req: Request, res: Response, next: NextFunction) {
   try {
     const schoolId = tenant(req); const userId = actor(req);
-    const event = await AcademicCalendarEvent.findOne({ _id: req.params.id, schoolId, isActive: true });
+    const { id } = req.validatedParams as { id: string };
+    const body = (req.validatedBody || req.body) as Record<string, unknown>;
+    const event = await AcademicCalendarEvent.findOne({ _id: id, schoolId, isActive: true });
     if (!event) throw AppError.notFound("Calendar event not found");
     const before = snapshot(event);
-    const academicYearId = String(req.body.academicYearId ?? event.academicYearId);
-    const appliesTo = String(req.body.appliesTo ?? event.appliesTo);
-    const classId = req.body.classId ?? event.classId?.toString();
-    const sectionId = req.body.sectionId ?? event.sectionId?.toString();
+    const academicYearId = String(body.academicYearId ?? event.academicYearId);
+    const appliesTo = String(body.appliesTo ?? event.appliesTo);
+    const classId = body.classId !== undefined ? (body.classId as string | undefined) : event.classId?.toString();
+    const sectionId = body.sectionId !== undefined ? (body.sectionId as string | undefined) : event.sectionId?.toString();
     if (!await AcademicYear.exists({ _id: academicYearId, schoolId })) throw AppError.notFound("Academic year not found");
     await assertTargetOwnership(schoolId, appliesTo, classId, sectionId);
     const update: Record<string, unknown> = {};
     const allowed = ["title", "type", "startDate", "endDate", "allDay", "description"];
-    for (const key of allowed) { if (req.body[key] !== undefined) update[key] = req.body[key]; }
+    for (const key of allowed) { if (body[key] !== undefined) update[key] = body[key]; }
     update.academicYearId = academicYearId;
     update.appliesTo = appliesTo;
     update.classId = appliesTo === "school" ? undefined : classId;
@@ -81,7 +88,8 @@ export async function updateCalendarEvent(req: Request, res: Response, next: Nex
 export async function deleteCalendarEvent(req: Request, res: Response, next: NextFunction) {
   try {
     const schoolId = tenant(req); const userId = actor(req);
-    const event = await AcademicCalendarEvent.findOneAndUpdate({ _id: req.params.id, schoolId, isActive: true }, { $set: { isActive: false } }, { new: true }).lean();
+    const { id } = req.validatedParams as { id: string };
+    const event = await AcademicCalendarEvent.findOneAndUpdate({ _id: id, schoolId, isActive: true }, { $set: { isActive: false } }, { new: true }).lean();
     if (!event) throw AppError.notFound("Calendar event not found");
     await createAuditLog({ schoolId: schoolId.toString(), userId, action: "calendar.archive", entity: "AcademicCalendarEvent", entityId: String(event._id), after: event as unknown as Record<string, unknown> });
     res.status(204).send();

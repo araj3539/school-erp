@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { authenticate, requireAnyPermission, requirePermission, validate, reserveTenantUsage } from "../middleware/index.js";
 import { upload, validateStudentDocumentUpload } from "../middleware/upload.js";
-import { getStudents, getStudentById, getStudentDocumentUrl, createStudent, updateStudent, deleteStudent, uploadStudentDocument, deleteStudentDocument } from "../controllers/studentController.js";
+import { getStudents, getStudentById, getStudentDocumentUrl, createStudent, updateStudent, uploadStudentDocument, deleteStudentDocument } from "../controllers/studentController.js";
 import { getStudent360Controller } from "../controllers/student360Controller.js";
 import { bulkImportStudentsHardened, exportStudentsHardened } from "../controllers/studentBulkOperationsController.js";
 import { getStudentParents, assignStudentParents } from "../controllers/studentParentController.js";

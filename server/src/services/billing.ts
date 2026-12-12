@@ -119,17 +119,26 @@ export async function changeSubscriptionPlan(schoolId: string, planId: string, a
       const plan = await SaaSPlan.findOne({ _id: planId, status: "active" }).session(session);
       if (!plan) throw AppError.notFound("Active SaaS plan not found");
       const before = { planId: subscription.planId.toString(), planCode: subscription.planCode, planVersion: subscription.planVersion, amountMinor: subscription.amountMinor, currency: subscription.currency, billingInterval: subscription.billingInterval };
-      subscription.productId = plan.productId;
-      subscription.planId = plan._id;
-      subscription.planCode = plan.code;
-      subscription.planVersion = plan.version;
-      subscription.amountMinor = plan.amountMinor;
-      subscription.currency = plan.currency;
-      subscription.billingInterval = plan.billingInterval;
-      await subscription.save({ session });
+      const updated = await Subscription.findOneAndUpdate(
+        { _id: subscription._id, stateRevision: subscription.stateRevision },
+        {
+          $set: {
+            productId: plan.productId,
+            planId: plan._id,
+            planCode: plan.code,
+            planVersion: plan.version,
+            amountMinor: plan.amountMinor,
+            currency: plan.currency,
+            billingInterval: plan.billingInterval,
+          },
+          $inc: { stateRevision: 1 },
+        },
+        { new: true, session },
+      );
+      if (!updated) throw AppError.conflict("Subscription changed concurrently; retry the plan change");
       await syncPlanModuleEntitlements(schoolId, plan, session);
-      await createAuditLog({ userId: actorUserId, schoolId, action: "SUBSCRIPTION_PLAN_CHANGE", entity: "Subscription", entityId: subscription._id.toString(), before, after: { planId: plan._id.toString(), planCode: plan.code, planVersion: plan.version, amountMinor: plan.amountMinor, currency: plan.currency, billingInterval: plan.billingInterval }, ip, userAgent, session });
-      result = subscription.toObject() as unknown as Record<string, unknown>;
+      await createAuditLog({ userId: actorUserId, schoolId, action: "SUBSCRIPTION_PLAN_CHANGE", entity: "Subscription", entityId: updated._id.toString(), before, after: { planId: plan._id.toString(), planCode: plan.code, planVersion: plan.version, amountMinor: plan.amountMinor, currency: plan.currency, billingInterval: plan.billingInterval }, ip, userAgent, session });
+      result = updated.toObject() as unknown as Record<string, unknown>;
     });
     return result!;
   } finally {

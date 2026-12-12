@@ -43,12 +43,13 @@ export async function transitionStudentLifecycle(req: Request, res: Response, ne
         if (TERMINAL_STATUSES.has(toStatus) && !body.reason.trim()) throw AppError.badRequest("A reason is required for terminal lifecycle changes");
         const effectiveAt = body.effectiveAt ? new Date(body.effectiveAt) : new Date();
         if (Number.isNaN(effectiveAt.getTime())) throw AppError.badRequest("Invalid effectiveAt");
+        if (effectiveAt.getTime() > Date.now() + 60_000) throw AppError.badRequest("effectiveAt cannot be in the future");
         student.status = toStatus;
         await student.save({ session });
         [event] = await StudentLifecycleEvent.create([{ schoolId, studentId: student._id, fromStatus, toStatus, reason: body.reason.trim(), effectiveAt, actorId: req.user!.userId, classId: student.classId, sectionId: student.sectionId, metadata: body.metadata }], { session });
+        await createAuditLog({ schoolId, userId: req.user!.userId, session, action: "STUDENT_LIFECYCLE_CHANGE", entity: "Student", entityId: id, before: { status: event.fromStatus }, after: { status: event.toStatus, reason: event.reason, effectiveAt: event.effectiveAt } });
       });
     } finally { await session.endSession(); }
-    await createAuditLog({ userId: req.user!.userId, action: "STUDENT_LIFECYCLE_CHANGE", entity: "Student", entityId: id, before: { status: event.fromStatus }, after: { status: event.toStatus, reason: event.reason, effectiveAt: event.effectiveAt } });
     res.json({ student, event });
   } catch (error) { next(error); }
 }

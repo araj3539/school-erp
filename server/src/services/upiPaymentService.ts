@@ -80,7 +80,7 @@ export async function settleUpiPaymentOrder(schoolId: string, orderId: string, v
   }
   const fee = await Fee.findOne({ _id: order.feeId, schoolId }).session(session);
   if (!fee) throw AppError.notFound("Fee for payment order was not found");
-  if (order.amount > fee.balance) throw AppError.conflict("Payment exceeds the current fee balance; reconciliation is required");
+  if (money(order.amount) > money(fee.balance)) throw AppError.conflict("Payment exceeds the current fee balance; reconciliation is required");
   const duplicatePayment = await Payment.findOne({ schoolId, transactionId: order.utr }).session(session);
   if (duplicatePayment) throw AppError.conflict("This UTR is already recorded in the payment ledger");
   const payment = new Payment({
@@ -98,7 +98,7 @@ export async function settleUpiPaymentOrder(schoolId: string, orderId: string, v
   await payment.save({ session });
   fee.paidAmount = money(fee.paidAmount + order.amount);
   fee.balance = money(Math.max(0, fee.totalDue - fee.paidAmount));
-  fee.status = fee.balance === 0 ? FeeStatus.PAID : FeeStatus.PARTIAL;
+  fee.status = fee.balance <= 0.009 ? FeeStatus.PAID : FeeStatus.PARTIAL;
   fee.stateRevision = (fee.stateRevision ?? 0) + 1;
   await fee.save({ session });
   await allocatePaymentToItems(schoolId, payment._id.toString(), verifierUserId, session);

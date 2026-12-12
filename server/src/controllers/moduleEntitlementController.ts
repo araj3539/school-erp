@@ -10,9 +10,9 @@ export async function getModuleEntitlementsController(req: Request, res: Respons
 
 export async function setModuleEntitlementController(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const schoolId = req.params.schoolId;
-    const moduleId = req.params.moduleId;
-    const result = await setModuleEntitlement(schoolId, moduleId, req.body.enabled, req.user!.userId, req.ip, req.get("user-agent"));
+    const { schoolId, moduleId } = (req.validatedParams || req.params) as { schoolId: string; moduleId: string };
+    const { enabled } = (req.validatedBody || req.body) as { enabled: boolean };
+    const result = await setModuleEntitlement(schoolId, moduleId, enabled, req.user!.userId, req.ip, req.get("user-agent"));
     res.json({ data: result });
   } catch (error) {
     if (error && typeof error === "object" && "statusCode" in error) {

@@ -47,8 +47,13 @@ export function errorHandler(err: Error, req: Request, res: Response, _next: Nex
     return;
   }
 
+  if (err.name === "CastError") {
+    res.status(400).json({ error: "Invalid resource identifier", code: "INVALID_ID" });
+    return;
+  }
+
   if (err.name === "MongoServerError" && (err as any).code === 11000) {
-    const field = Object.keys((err as any).keyValue)[0];
+    const field = Object.keys((err as any).keyValue || {})[0] || "record";
     res.status(409).json({ error: `${field} already exists`, code: "DUPLICATE_ENTRY" });
     return;
   }

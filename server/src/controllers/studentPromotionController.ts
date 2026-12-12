@@ -52,15 +52,25 @@ export async function executeStudentPromotion(req: Request, res: Response, next:
     let promoted = 0;
     try {
       await session.withTransaction(async () => {
+        const liveTargetCount = await Student.countDocuments({
+          schoolId: result.schoolId,
+          classId: result.target._id,
+          status: StudentStatus.ACTIVE,
+          ...(result.body.targetSectionId ? { sectionId: result.body.targetSectionId } : {}),
+        }).session(session);
+        const liveAvailable = Math.max(0, result.capacity - liveTargetCount);
+        if (result.students.length > liveAvailable) {
+          throw AppError.conflict(`Target capacity exceeded by ${result.students.length - liveAvailable} student(s)`);
+        }
         for (const student of result.students) {
           const updated = await Student.findOneAndUpdate({ _id: student._id, schoolId: result.schoolId, classId: result.source._id, status: StudentStatus.ACTIVE }, { $set: { classId: result.target._id, ...(result.body.targetSectionId ? { sectionId: result.body.targetSectionId } : {}) } }, { new: true, session });
           if (!updated) throw AppError.conflict(`Student ${student.admissionNo} changed while promotion was running`);
           await StudentLifecycleEvent.create([{ schoolId: result.schoolId, studentId: updated._id, fromStatus: StudentStatus.ACTIVE, toStatus: StudentStatus.ACTIVE, reason: result.body.reason, effectiveAt: new Date(), actorId: req.user!.userId, classId: updated.classId, sectionId: updated.sectionId, metadata: { type: "promotion", sourceClassId: result.source._id.toString(), targetClassId: result.target._id.toString(), targetSectionId: result.body.targetSectionId ?? null } }], { session });
           promoted += 1;
         }
+        await createAuditLog({ schoolId: result.schoolId, userId: req.user!.userId, session, action: "STUDENT_PROMOTION", entity: "Student", entityId: result.target._id.toString(), after: { sourceClassId: result.source._id, targetClassId: result.target._id, targetSectionId: result.body.targetSectionId, count: promoted, reason: result.body.reason } });
       });
     } finally { await session.endSession(); }
-    await createAuditLog({ userId: req.user!.userId, action: "STUDENT_PROMOTION", entity: "Student", entityId: result.target._id.toString(), after: { sourceClassId: result.source._id, targetClassId: result.target._id, targetSectionId: result.body.targetSectionId, count: promoted, reason: result.body.reason } });
     res.json({ message: "Student promotion completed", promoted, sourceClassId: result.source._id, targetClassId: result.target._id, targetSectionId: result.body.targetSectionId ?? null });
   } catch (error) { next(error); }
 }

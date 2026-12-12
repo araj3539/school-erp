@@ -78,6 +78,7 @@ export async function createStaff(req: Request, res: Response, next: NextFunctio
 
     const staff = await Staff.create(data);
     await createAuditLog({
+      schoolId: data.schoolId,
       userId: req.user!.userId,
       action: "CREATE",
       entity: "Staff",
@@ -95,9 +96,10 @@ export async function updateStaff(req: Request, res: Response, next: NextFunctio
     const { id } = req.validatedParams as { id: string };
     const data = UpdateStaffSchema.parse(req.body) as any;
     const { schoolId: _ignored, ...safeData } = data;
-    const staff = await Staff.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, safeData, { new: true, runValidators: true }).lean();
+    const schoolId = getTenantId(req);
+    const staff = await Staff.findOneAndUpdate({ _id: id, schoolId }, safeData, { new: true, runValidators: true }).lean();
     if (!staff) throw AppError.notFound("Staff member not found");
-    await createAuditLog({ userId: req.user!.userId, action: "UPDATE", entity: "Staff", entityId: id, after: safeData });
+    await createAuditLog({ schoolId, userId: req.user!.userId, action: "UPDATE", entity: "Staff", entityId: id, after: safeData });
     res.json({ staff: sanitizeStaff(staff as unknown as Record<string, unknown>, canReadSalary(req)) });
   } catch (error) {
     next(error);
@@ -107,13 +109,14 @@ export async function updateStaff(req: Request, res: Response, next: NextFunctio
 export async function deactivateStaff(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.validatedParams as { id: string };
+    const schoolId = getTenantId(req);
     const staff = await Staff.findOneAndUpdate(
-      { _id: id, schoolId: getTenantId(req) },
+      { _id: id, schoolId },
       { status: StaffStatus.INACTIVE },
       { new: true }
     ).lean();
     if (!staff) throw AppError.notFound("Staff member not found");
-    await createAuditLog({ userId: req.user!.userId, action: "DEACTIVATE", entity: "Staff", entityId: id, after: { status: StaffStatus.INACTIVE } });
+    await createAuditLog({ schoolId, userId: req.user!.userId, action: "DEACTIVATE", entity: "Staff", entityId: id, after: { status: StaffStatus.INACTIVE } });
     res.json({ message: "Staff member deactivated" });
   } catch (error) {
     next(error);

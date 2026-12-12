@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import { Class, IClass, Section, ISection, Subject, ISubject, Teacher, ITeacher } from "../models/index.js";
-import { CreateClassSchema, UpdateClassSchema, CreateSectionSchema, UpdateSectionSchema, CreateSubjectSchema, UpdateSubjectSchema, PaginationSchema, ObjectIdSchema } from "../validators/index.js";
+import mongoose from "mongoose";
+import { Class, Section, Subject, Student, Timetable, Homework, Exam } from "../models/index.js";
+import { CreateClassSchema, CreateSectionSchema, CreateSubjectSchema, ObjectIdSchema } from "../validators/index.js";
 import { createAuditLog } from "../services/auditLog.js";
 import { AppError } from "../utils/errors.js";
 import { getTenantId, withTenant } from "../utils/tenant.js";
-import { Student, Timetable, Homework, Exam } from "../models/index.js";
 
 export async function getClasses(req: Request, res: Response, next: NextFunction) {
   try {
@@ -50,6 +50,7 @@ export async function createClass(req: Request, res: Response, next: NextFunctio
     }
     const cls = await Class.create(data);
     await createAuditLog({
+      schoolId: data.schoolId,
       userId: req.user!.userId,
       action: "CREATE",
       entity: "Class",
@@ -67,11 +68,13 @@ export async function updateClass(req: Request, res: Response, next: NextFunctio
     const { id } = req.validatedParams as any;
     const rawData = req.validatedBody as any;
     const { schoolId: _ignored, ...data } = rawData;
-    const cls = await Class.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, data, { new: true });
+    const schoolId = getTenantId(req);
+    const cls = await Class.findOneAndUpdate({ _id: id, schoolId }, data, { new: true });
     if (!cls) {
       throw AppError.notFound("Class not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "UPDATE",
       entity: "Class",
@@ -105,6 +108,7 @@ export async function deleteClass(req: Request, res: Response, next: NextFunctio
       throw AppError.notFound("Class not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "DELETE",
       entity: "Class",
@@ -121,7 +125,7 @@ export async function getSections(req: Request, res: Response, next: NextFunctio
     const schoolId = getTenantId(req);
     const { classId } = req.query;
     const dbQuery: any = { schoolId };
-    if (classId) dbQuery.classId = classId;
+    if (classId !== undefined && classId !== "") dbQuery.classId = ObjectIdSchema.parse(classId);
     const sections = await Section.find(dbQuery).populate("classId").lean();
     res.json({ data: sections });
   } catch (error) {
@@ -130,28 +134,36 @@ export async function getSections(req: Request, res: Response, next: NextFunctio
 }
 
 export async function createSection(req: Request, res: Response, next: NextFunction) {
+  const session = await mongoose.startSession();
   try {
     const data = withTenant(req, CreateSectionSchema.parse(req.body) as any);
-    const existingClass = await Class.findOne({ _id: data.classId, schoolId: data.schoolId });
-    if (!existingClass) {
-      throw AppError.notFound("Class not found");
-    }
-    const existing = await Section.findOne({ schoolId: data.schoolId, classId: data.classId, name: data.name });
-    if (existing) {
-      throw AppError.conflict("Section name already exists for this class");
-    }
-    const section = await Section.create(data);
-    await Class.findOneAndUpdate({ _id: data.classId, schoolId: data.schoolId }, { $push: { sectionIds: section._id } });
-    await createAuditLog({
-      userId: req.user!.userId,
-      action: "CREATE",
-      entity: "Section",
-      entityId: section._id.toString(),
-      after: { name: section.name, classId: section.classId.toString() }
+    let section: any;
+    await session.withTransaction(async () => {
+      const existingClass = await Class.findOne({ _id: data.classId, schoolId: data.schoolId }).session(session);
+      if (!existingClass) {
+        throw AppError.notFound("Class not found");
+      }
+      const existing = await Section.findOne({ schoolId: data.schoolId, classId: data.classId, name: data.name }).session(session);
+      if (existing) {
+        throw AppError.conflict("Section name already exists for this class");
+      }
+      [section] = await Section.create([data], { session });
+      await Class.findOneAndUpdate({ _id: data.classId, schoolId: data.schoolId }, { $push: { sectionIds: section._id } }, { session });
+      await createAuditLog({
+        schoolId: data.schoolId,
+        session,
+        userId: req.user!.userId,
+        action: "CREATE",
+        entity: "Section",
+        entityId: section._id.toString(),
+        after: { name: section.name, classId: section.classId.toString() }
+      });
     });
     res.status(201).json({ section });
   } catch (error) {
     next(error);
+  } finally {
+    await session.endSession();
   }
 }
 
@@ -160,11 +172,13 @@ export async function updateSection(req: Request, res: Response, next: NextFunct
     const { id } = req.validatedParams as any;
     const rawData = req.validatedBody as any;
     const { schoolId: _ignored, ...data } = rawData;
-    const section = await Section.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, data, { new: true });
+    const schoolId = getTenantId(req);
+    const section = await Section.findOneAndUpdate({ _id: id, schoolId }, data, { new: true });
     if (!section) {
       throw AppError.notFound("Section not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "UPDATE",
       entity: "Section",
@@ -178,32 +192,39 @@ export async function updateSection(req: Request, res: Response, next: NextFunct
 }
 
 export async function deleteSection(req: Request, res: Response, next: NextFunction) {
+  const session = await mongoose.startSession();
   try {
     const { id } = req.validatedParams as any;
     const schoolId = getTenantId(req);
-    const section = await Section.findOne({ _id: id, schoolId });
-    if (!section) {
-      throw AppError.notFound("Section not found");
-    }
-    const students = await Student.countDocuments({ sectionId: id, schoolId, status: "active" });
-    if (students > 0) {
-      throw AppError.badRequest("Cannot delete section with active students enrolled");
-    }
-    const timetable = await Timetable.countDocuments({ sectionId: id, schoolId });
-    if (timetable > 0) {
-      throw AppError.badRequest("Cannot delete section with timetable entries");
-    }
-    await Section.findOneAndDelete({ _id: id, schoolId });
-    await Class.findOneAndUpdate({ _id: section.classId, schoolId }, { $pull: { sectionIds: id } });
-    await createAuditLog({
-      userId: req.user!.userId,
-      action: "DELETE",
-      entity: "Section",
-      entityId: id
+    await session.withTransaction(async () => {
+      const section = await Section.findOne({ _id: id, schoolId }).session(session);
+      if (!section) {
+        throw AppError.notFound("Section not found");
+      }
+      const students = await Student.countDocuments({ sectionId: id, schoolId, status: "active" }).session(session);
+      if (students > 0) {
+        throw AppError.badRequest("Cannot delete section with active students enrolled");
+      }
+      const timetable = await Timetable.countDocuments({ sectionId: id, schoolId }).session(session);
+      if (timetable > 0) {
+        throw AppError.badRequest("Cannot delete section with timetable entries");
+      }
+      await Section.findOneAndDelete({ _id: id, schoolId }).session(session);
+      await Class.findOneAndUpdate({ _id: section.classId, schoolId }, { $pull: { sectionIds: id } }, { session });
+      await createAuditLog({
+        schoolId,
+        session,
+        userId: req.user!.userId,
+        action: "DELETE",
+        entity: "Section",
+        entityId: id
+      });
     });
     res.json({ message: "Section deleted" });
   } catch (error) {
     next(error);
+  } finally {
+    await session.endSession();
   }
 }
 
@@ -212,7 +233,7 @@ export async function getSubjects(req: Request, res: Response, next: NextFunctio
     const schoolId = getTenantId(req);
     const { classId } = req.query;
     const dbQuery: any = { schoolId };
-    if (classId) dbQuery.classIds = classId;
+    if (classId !== undefined && classId !== "") dbQuery.classIds = ObjectIdSchema.parse(classId);
     const subjects = await Subject.find(dbQuery).populate("classIds teacherId").lean();
     res.json({ data: subjects });
   } catch (error) {
@@ -229,6 +250,7 @@ export async function createSubject(req: Request, res: Response, next: NextFunct
     }
     const subject = await Subject.create(data);
     await createAuditLog({
+      schoolId: data.schoolId,
       userId: req.user!.userId,
       action: "CREATE",
       entity: "Subject",
@@ -246,11 +268,13 @@ export async function updateSubject(req: Request, res: Response, next: NextFunct
     const { id } = req.validatedParams as any;
     const rawData = req.validatedBody as any;
     const { schoolId: _ignored, ...data } = rawData;
-    const subject = await Subject.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, data, { new: true });
+    const schoolId = getTenantId(req);
+    const subject = await Subject.findOneAndUpdate({ _id: id, schoolId }, data, { new: true });
     if (!subject) {
       throw AppError.notFound("Subject not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "UPDATE",
       entity: "Subject",
@@ -284,6 +308,7 @@ export async function deleteSubject(req: Request, res: Response, next: NextFunct
       throw AppError.notFound("Subject not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "DELETE",
       entity: "Subject",

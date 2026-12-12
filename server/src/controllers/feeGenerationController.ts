@@ -5,10 +5,12 @@ import { Fee, FeeItem, FeeStructure, Student } from "../models/index.js";
 import { calculateConcession } from "../services/feeStructureService.js";
 import { createAuditLog } from "../services/auditLog.js";
 import { AppError } from "../utils/errors.js";
+import { getTenantId } from "../utils/tenant.js";
 import { FeeStatus } from "@school-erp/shared";
 const context = (req: Request) => {
-  if (!req.user?.schoolId || !req.user.userId) throw AppError.forbidden("A school and authenticated user are required");
-  return { schoolId: req.user.schoolId, userId: req.user.userId };
+  const schoolId = getTenantId(req);
+  if (!req.user?.userId) throw AppError.forbidden("A school and authenticated user are required");
+  return { schoolId, userId: req.user.userId };
 };
 
 const body = (req: Request) => {

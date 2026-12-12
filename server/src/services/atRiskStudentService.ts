@@ -1,5 +1,6 @@
 import { Request } from "express";
-import { AcademicYear, Attendance, ExamResult, Student } from "../models/index.js";
+import { UserRole } from "@school-erp/shared";
+import { AcademicYear, Attendance, ExamResult, Student, Teacher } from "../models/index.js";
 import { StudentBehaviour } from "../models/StudentBehaviour.js";
 import { getTenantId } from "../utils/tenant.js";
 
@@ -45,7 +46,14 @@ export function scoreAtRiskStudents({ students, attendance, results, behaviour }
 export async function getAtRiskStudents(req: Request): Promise<{ academicYear: any; students: AtRiskStudent[] }> {
   const schoolId = getTenantId(req); const academicYear = await AcademicYear.findOne({ schoolId, isCurrent: true }).select("_id name startDate endDate").lean();
   if (!academicYear) return { academicYear: null, students: [] };
-  const students = await Student.find({ schoolId, status: "active" }).select("_id admissionNo firstName lastName classId sectionId").populate("classId sectionId").lean();
+  const studentFilter: Record<string, unknown> = { schoolId, status: "active" };
+  if (req.user?.role === UserRole.TEACHER) {
+    const teacher = await Teacher.findOne({ userId: req.user.userId, schoolId }).select("classTeacherOf").lean();
+    const classIds = teacher?.classTeacherOf ?? [];
+    if (!classIds.length) return { academicYear, students: [] };
+    studentFilter.classId = { $in: classIds };
+  }
+  const students = await Student.find(studentFilter).select("_id admissionNo firstName lastName classId sectionId").populate("classId sectionId").lean();
   if (!students.length) return { academicYear, students: [] };
   const studentIds = students.map((student) => student._id); const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const [attendance, results, behaviour] = await Promise.all([

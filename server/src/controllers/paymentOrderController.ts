@@ -3,9 +3,10 @@ import mongoose from "mongoose";
 import { Fee, PaymentOrder, Student } from "../models/index.js";
 import { UserRole } from "@school-erp/shared";
 import { AppError } from "../utils/errors.js";
+import { getTenantId } from "../utils/tenant.js";
 import { CreatePaymentOrderSchema } from "../validators/paymentOrderValidators.js";
 
-function schoolId(req: Request): string { const tenant = req.user?.schoolId; if (!tenant) throw AppError.forbidden("A school context is required for payment operations"); return tenant; }
+function schoolId(req: Request): string { return getTenantId(req); }
 async function assertFeeOwnership(req: Request, studentId: mongoose.Types.ObjectId): Promise<void> {
   if (!req.user || (req.user.role !== UserRole.STUDENT && req.user.role !== UserRole.PARENT)) return;
   const student = await Student.findOne({ _id: studentId, schoolId: schoolId(req) }).select("userId parentIds").lean();

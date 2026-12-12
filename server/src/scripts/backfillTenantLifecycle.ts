@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { env, connectDB } from "../config/index.js";
+import { connectDB } from "../config/index.js";
 import { School } from "../models/index.js";
 
 async function backfillTenantLifecycle(): Promise<void> {

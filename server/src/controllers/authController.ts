@@ -12,7 +12,6 @@ function normalizeSchoolCode(value: unknown): string | undefined {
   if (!/^[A-Z0-9-]{3,30}$/.test(code)) throw AppError.badRequest("Invalid school code");
   return code;
 }
-function schoolCodeFromId(id: { toString(): string }) { return `SCH-${id.toString().slice(-8).toUpperCase()}`; }
 function tokenPayload(user: IUser) {
   return { userId: user._id.toString(), email: user.email, role: user.role, refreshTokenVersion: user.refreshTokenVersion ?? 0, ...(user.schoolId ? { schoolId: user.schoolId.toString() } : {}) };
 }

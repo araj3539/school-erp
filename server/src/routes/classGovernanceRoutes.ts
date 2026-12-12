@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { authenticate, requirePermission, validate } from "../middleware/index.js";
-import { IdParamSchema } from "../validators/index.js";
 import { SectionGovernanceSchema, SectionAssignmentSchema } from "../validators/classGovernance.js";
 import { getSectionGovernance, assignStudentsToSection } from "../controllers/classGovernanceController.js";
 const router=Router(); router.use(authenticate);

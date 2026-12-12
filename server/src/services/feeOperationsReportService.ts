@@ -67,7 +67,7 @@ export async function getFeeDefaulters(params: {
 
   const pipeline: any[] = [
     { $match: match }, includeUnitemizedCharges(match),
-    { $set: { daysOverdue: { $floor: { $divide: [{ $subtract: [asOf, "$dueDate"] }, DAY_MS] } } } },
+    { $set: { daysOverdue: { $max: [1, { $ceil: { $divide: [{ $subtract: [overdueCutoff, "$dueDate"] }, DAY_MS] } }] } } },
     { $set: { agingBucket: { $switch: { branches: [
       { case: { $lte: ["$daysOverdue", 30] }, then: "1-30" },
       { case: { $lte: ["$daysOverdue", 60] }, then: "31-60" },

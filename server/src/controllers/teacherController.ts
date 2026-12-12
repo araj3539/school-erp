@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { Teacher, ITeacher, Subject, ISubject, Class, IClass } from "../models/index.js";
-import { CreateTeacherSchema, UpdateTeacherSchema, PaginationSchema, ObjectIdSchema } from "../validators/index.js";
+import { Teacher } from "../models/index.js";
+import { CreateTeacherSchema } from "../validators/index.js";
 import { createAuditLog } from "../services/auditLog.js";
 import { AppError } from "../utils/errors.js";
 import { getTenantId, withTenant } from "../utils/tenant.js";
@@ -71,6 +71,7 @@ export async function createTeacher(req: Request, res: Response, next: NextFunct
     }
     const teacher = await Teacher.create(data);
     await createAuditLog({
+      schoolId: data.schoolId,
       userId: req.user!.userId,
       action: "CREATE",
       entity: "Teacher",
@@ -88,11 +89,13 @@ export async function updateTeacher(req: Request, res: Response, next: NextFunct
     const { id } = req.validatedParams as any;
     const rawData = req.validatedBody as any;
     const { schoolId: _ignored, ...data } = rawData;
-    const teacher = await Teacher.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, data, { new: true });
+    const schoolId = getTenantId(req);
+    const teacher = await Teacher.findOneAndUpdate({ _id: id, schoolId }, data, { new: true });
     if (!teacher) {
       throw AppError.notFound("Teacher not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "UPDATE",
       entity: "Teacher",
@@ -108,11 +111,13 @@ export async function updateTeacher(req: Request, res: Response, next: NextFunct
 export async function deleteTeacher(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.validatedParams as any;
-    const teacher = await Teacher.findOneAndUpdate({ _id: id, schoolId: getTenantId(req) }, { status: "inactive" }, { new: true });
+    const schoolId = getTenantId(req);
+    const teacher = await Teacher.findOneAndUpdate({ _id: id, schoolId }, { status: "inactive" }, { new: true });
     if (!teacher) {
       throw AppError.notFound("Teacher not found");
     }
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "DELETE",
       entity: "Teacher",

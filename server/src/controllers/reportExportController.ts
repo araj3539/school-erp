@@ -1,10 +1,20 @@
 import { Attendance, Fee, Student, ExamResult } from "../models/index.js";
 import { Request, Response, NextFunction } from "express";
+import { ObjectIdSchema } from "@school-erp/shared";
 import { generateExcelFile } from "../services/excel.js";
 import { getTenantId } from "../utils/tenant.js";
 import { AppError } from "../utils/errors.js";
 import { parseCalendarDate, addCalendarDays } from "../utils/calendarDate.js";
+import { computeEffectiveFeeStatus } from "../services/feeStatus.js";
 import { getFeeDefaulters, getFeeLedgerSummary, getPaymentReconciliationExceptions } from "../services/feeOperationsReportService.js";
+
+function optionalObjectId(value: unknown, label: string): string | undefined {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) return undefined;
+  const parsed = ObjectIdSchema.safeParse(raw);
+  if (!parsed.success) throw AppError.badRequest(`Invalid ${label}`);
+  return parsed.data;
+}
 
 export async function exportManagementReport(req: Request, res: Response, next: NextFunction) {
   try {
@@ -15,19 +25,23 @@ export async function exportManagementReport(req: Request, res: Response, next: 
       const data = await Student.find({ schoolId }).populate("classId sectionId").sort({ admissionNo: 1 }).lean();
       rows = data.map((s: any) => ({ admissionNo: s.admissionNo, firstName: s.firstName, lastName: s.lastName, class: s.classId?.displayName ?? s.classId?.name ?? "", section: s.sectionId?.name ?? "", status: s.status, phone: s.phone, admissionDate: s.admissionDate }));
     } else if (type === "fees") {
+      const now = new Date();
       const data = await Fee.find({ schoolId }).populate("studentId feeStructureId").sort({ createdAt: -1 }).lean();
-      rows = data.map((f: any) => ({ admissionNo: f.studentId?.admissionNo ?? "", student: [f.studentId?.firstName, f.studentId?.lastName].filter(Boolean).join(" "), feeType: f.feeStructureId?.feeType ?? "", amount: f.amount, discount: f.discount, fine: f.fine, totalDue: f.totalDue, paidAmount: f.paidAmount, balance: f.balance, status: f.status, academicYear: f.academicYear }));
+      rows = data.map((f: any) => ({ admissionNo: f.studentId?.admissionNo ?? "", student: [f.studentId?.firstName, f.studentId?.lastName].filter(Boolean).join(" "), feeType: f.feeStructureId?.feeType ?? "", amount: f.amount, discount: f.discount, fine: f.fine, totalDue: f.totalDue, paidAmount: f.paidAmount, balance: f.balance, status: computeEffectiveFeeStatus(f.status, f.feeStructureId?.dueDate, f.balance, now), academicYear: f.academicYear }));
     } else if (type === "fee-defaulters") {
-      const result = await getFeeDefaulters({ schoolId, page: 1, limit: 100000, classId: String(req.query.classId || "") || undefined, sectionId: String(req.query.sectionId || "") || undefined, feeHeadId: String(req.query.feeHeadId || "") || undefined, academicYear: String(req.query.academicYear || "") || undefined, agingBucket: String(req.query.agingBucket || "") || undefined, asOf: String(req.query.asOf || "") || undefined });
+      const result = await getFeeDefaulters({ schoolId, page: 1, limit: 100000, classId: optionalObjectId(req.query.classId, "classId"), sectionId: optionalObjectId(req.query.sectionId, "sectionId"), feeHeadId: optionalObjectId(req.query.feeHeadId, "feeHeadId"), academicYear: optionalObjectId(req.query.academicYear, "academicYear"), agingBucket: String(req.query.agingBucket || "") || undefined, asOf: String(req.query.asOf || "") || undefined });
       rows = result.data.map((item: any) => ({ admissionNo: item.student?.admissionNo ?? "", student: [item.student?.firstName, item.student?.lastName].filter(Boolean).join(" "), class: item.class?.displayName ?? item.class?.name ?? "", section: item.section?.name ?? "", feeHead: item.feeHead?.name ?? item.label ?? "", dueDate: item.dueDate, totalDue: item.totalDue, paidAmount: item.paidAmount, balance: item.balance, daysOverdue: item.daysOverdue, agingBucket: item.agingBucket }));
     } else if (type === "fee-ledger") {
-      const result = await getFeeLedgerSummary({ schoolId, classId: String(req.query.classId || "") || undefined, sectionId: String(req.query.sectionId || "") || undefined, feeHeadId: String(req.query.feeHeadId || "") || undefined, academicYear: String(req.query.academicYear || "") || undefined, startDate: String(req.query.startDate || "") || undefined, endDate: String(req.query.endDate || "") || undefined });
+      const result = await getFeeLedgerSummary({ schoolId, classId: optionalObjectId(req.query.classId, "classId"), sectionId: optionalObjectId(req.query.sectionId, "sectionId"), feeHeadId: optionalObjectId(req.query.feeHeadId, "feeHeadId"), academicYear: optionalObjectId(req.query.academicYear, "academicYear"), startDate: String(req.query.startDate || "") || undefined, endDate: String(req.query.endDate || "") || undefined });
       rows = result.byHead.map((item: any) => ({ feeHead: item.feeHead?.name ?? item._id?.toString() ?? "", code: item.feeHead?.code ?? "", items: item.items, amount: item.amount, discount: item.discount, fine: item.fine, totalDue: item.totalDue, paid: item.paid, balance: item.balance }));
     } else if (type === "reconciliation-exceptions") {
       const result = await getPaymentReconciliationExceptions({ schoolId, page: 1, limit: 100000, startDate: String(req.query.startDate || "") || undefined, endDate: String(req.query.endDate || "") || undefined });
       rows = result.data.map((item: any) => ({ paymentId: item._id?.toString() ?? "", studentId: item.studentId?.toString() ?? "", feeId: item.feeId?.toString() ?? "", receiptNo: item.receiptNo, amount: item.amount, allocatedAmount: item.allocatedAmount, difference: item.difference, mode: item.mode, transactionId: item.transactionId, date: item.date }));
     } else if (type === "attendance") {
-      const { startDate, endDate, classId, sectionId } = req.query as { startDate?: string; endDate?: string; classId?: string; sectionId?: string };
+      const startDate = String(req.query.startDate || "");
+      const endDate = String(req.query.endDate || "");
+      const classId = optionalObjectId(req.query.classId, "classId");
+      const sectionId = optionalObjectId(req.query.sectionId, "sectionId");
       if (!startDate || !endDate || !classId || !sectionId) throw AppError.badRequest("startDate, endDate, classId and sectionId are required for the attendance export");
       const start = parseCalendarDate(startDate);
       const endExclusive = addCalendarDays(parseCalendarDate(endDate), 1);
@@ -39,7 +53,9 @@ export async function exportManagementReport(req: Request, res: Response, next: 
         return { date: a.date, class: a.classId?.displayName ?? a.classId?.name ?? "", section: a.sectionId?.name ?? "", present: statuses.present ?? 0, absent: statuses.absent ?? 0, late: statuses.late ?? 0, halfDay: statuses.half_day ?? 0, onLeave: statuses.on_leave ?? 0, total: records.length, lifecycle: a.lifecycle ?? "" };
       });
     } else if (type === "results") {
-      const { examId, classId, sectionId } = req.query as { examId?: string; classId?: string; sectionId?: string };
+      const examId = optionalObjectId(req.query.examId, "examId");
+      const classId = optionalObjectId(req.query.classId, "classId");
+      const sectionId = optionalObjectId(req.query.sectionId, "sectionId");
       if (!examId) throw AppError.badRequest("examId is required for the results export");
       const filter: any = { schoolId, examId, status: "published" };
       if (classId) filter.classId = classId;

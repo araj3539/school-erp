@@ -8,6 +8,9 @@ interface UIState {
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
+  toggleCommandPalette: () => void;
   toasts: Toast[];
   addToast: (message: string, type?: ToastType) => void;
   addActionToast: (message: string, action: { label: string; onClick: () => void }, type?: ToastType, durationMs?: number) => void;
@@ -17,6 +20,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   sidebarOpen: false,
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  commandPaletteOpen: false,
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+  toggleCommandPalette: () => set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
   toasts: [],
   addToast: (message, type = "info") => {
     toastCounter += 1;

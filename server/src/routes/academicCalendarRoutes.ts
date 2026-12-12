@@ -5,7 +5,7 @@ import { CalendarEventSchema, CalendarQuerySchema, UpdateCalendarEventSchema } f
 import { IdParamSchema } from "../validators/index.js";
 const router = Router();
 router.get("/", requirePermission("school:read"), validate(CalendarQuerySchema, "query"), listCalendarEvents);
-router.post("/", requirePermission("school:update"), validate(CalendarEventSchema), createCalendarEvent);
-router.patch("/:id", requirePermission("school:update"), validate(IdParamSchema, "params"), validate(UpdateCalendarEventSchema), updateCalendarEvent);
-router.delete("/:id", requirePermission("school:update"), validate(IdParamSchema, "params"), deleteCalendarEvent);
+router.post("/", requirePermission("school:write"), validate(CalendarEventSchema), createCalendarEvent);
+router.patch("/:id", requirePermission("school:write"), validate(IdParamSchema, "params"), validate(UpdateCalendarEventSchema), updateCalendarEvent);
+router.delete("/:id", requirePermission("school:write"), validate(IdParamSchema, "params"), deleteCalendarEvent);
 export default router;

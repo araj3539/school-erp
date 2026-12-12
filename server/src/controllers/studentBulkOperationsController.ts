@@ -41,7 +41,7 @@ export async function bulkImportStudentsHardened(req: MulterRequest, res: Respon
 
     const validationErrors: { row: number; message: string }[] = [];
     const documents: any[] = [];
-    const admissionNumbers: string[] = [];
+    const admissionEntries: Array<{ rowNumber: number; admissionNo: string }> = [];
     const seenAdmissionNumbers = new Set<string>();
 
     for (const [index, row] of rows.entries()) {
@@ -52,7 +52,7 @@ export async function bulkImportStudentsHardened(req: MulterRequest, res: Respon
         continue;
       }
       seenAdmissionNumbers.add(admissionNo);
-      admissionNumbers.push(admissionNo);
+      admissionEntries.push({ rowNumber, admissionNo });
       try {
         const parsed = CreateStudentSchema.parse({ ...row, admissionNo, schoolId, dob: normalizeDateOnly(row.dob), admissionDate: normalizeDateOnly(row.admissionDate) });
         documents.push({ ...parsed, schoolId, documents: [] });
@@ -61,12 +61,13 @@ export async function bulkImportStudentsHardened(req: MulterRequest, res: Respon
       }
     }
 
+    const admissionNumbers = admissionEntries.map((entry) => entry.admissionNo);
     const existing = await Student.find({ admissionNo: { $in: admissionNumbers }, schoolId }).select("admissionNo").lean();
     if (existing.length) {
       const existingSet = new Set(existing.map((student) => student.admissionNo));
-      admissionNumbers.forEach((admissionNo, index) => {
-        if (existingSet.has(admissionNo)) validationErrors.push({ row: index + 2, message: `Admission number already exists: ${admissionNo}` });
-      });
+      for (const entry of admissionEntries) {
+        if (existingSet.has(entry.admissionNo)) validationErrors.push({ row: entry.rowNumber, message: `Admission number already exists: ${entry.admissionNo}` });
+      }
     }
 
     if (validationErrors.length) return res.status(400).json({ error: "Student import validation failed", code: "VALIDATION_ERROR", errors: validationErrors });
@@ -93,7 +94,9 @@ export async function bulkImportStudentsHardened(req: MulterRequest, res: Respon
     return res.status(200).json({ imported: created.length, errors: [] });
   } catch (error) {
     if (usageReserved && reservedCount > 0 && schoolId) {
-      await incrementTenantUsage(schoolId, "students", -reservedCount).catch(() => undefined);
+      await incrementTenantUsage(schoolId, "students", -reservedCount).catch((releaseError) => {
+        console.error("[StudentBulkImport] Failed to release reserved student usage:", { schoolId, reservedCount, error: releaseError });
+      });
     }
     next(error);
   }

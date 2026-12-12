@@ -126,6 +126,7 @@ export async function createExam(req: Request, res: Response, next: NextFunction
       throw AppError.conflict("An exam with this name already exists for this class and academic year");
     const exam = await Exam.create({ ...d, schoolId, status: "draft" });
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "CREATE",
       entity: "Exam",
@@ -179,6 +180,7 @@ export async function updateExam(req: Request, res: Response, next: NextFunction
     Object.assign(exam, d);
     await exam.save();
     await createAuditLog({
+      schoolId,
       userId: req.user!.userId,
       action: "UPDATE",
       entity: "Exam",
@@ -420,6 +422,66 @@ export async function correctResult(req: Request, res: Response, next: NextFunct
     next(e);
   }
 }
-export async function getResults(req:Request,res:Response,next:NextFunction){try{const q:any=req.validatedQuery||{};const filter:any=examFilter(req);if(q.examId)filter.examId=q.examId;if(q.studentId)filter.studentId=q.studentId;if(q.classId)filter.classId=q.classId;if(q.status)filter.status=q.status;if(req.user!.role===UserRole.STUDENT||req.user!.role===UserRole.PARENT)filter.status="published";if(req.user!.role===UserRole.STUDENT){const student=await Student.findOne({schoolId:getTenantId(req),userId:req.user!.userId}).select("_id").lean();if(!student)filter.studentId={$in:[]};else filter.studentId=student._id;}if(req.user!.role===UserRole.PARENT){const children=await Student.find({schoolId:getTenantId(req),parentIds:req.user!.userId}).select("_id").lean();filter.studentId={$in:children.map(c=>c._id)};}const skip=(q.page-1)*q.limit;const[data,total]=await Promise.all([ExamResult.find(filter).populate("examId studentId classId sectionId marks.subjectId").sort({createdAt:-1}).skip(skip).limit(q.limit).lean(),ExamResult.countDocuments(filter)]);res.json({data,pagination:{page:q.page,limit:q.limit,total,totalPages:Math.ceil(total/q.limit)}});}catch(e){next(e);}}
-export async function getResultById(req:Request,res:Response,next:NextFunction){try{const p:any=req.validatedParams||{};const result:any=await ExamResult.findOne(examFilter(req,{_id:p.id,...([UserRole.PARENT,UserRole.STUDENT].some(role=>role===req.user!.role)?{status:'published'}:{})})).populate("examId studentId classId sectionId marks.subjectId").lean();if(!result)throw AppError.notFound("Result not found");if(req.user!.role===UserRole.STUDENT){const student=await Student.findOne({_id:result.studentId?._id||result.studentId,schoolId:getTenantId(req),userId:req.user!.userId}).select("_id").lean();if(!student)throw AppError.forbidden("You can only view your own result");}if(req.user!.role===UserRole.PARENT){const student=await Student.findOne({_id:result.studentId?._id||result.studentId,schoolId:getTenantId(req),parentIds:req.user!.userId}).select("_id").lean();if(!student)throw AppError.forbidden("You can only view your child's result");}res.json({result});}catch(e){next(e);}}
+export async function getResults(req: Request, res: Response, next: NextFunction) {
+  try {
+    const q: any = req.validatedQuery || {};
+    const schoolId = getTenantId(req);
+    const filter: any = examFilter(req);
+    if (q.examId) filter.examId = q.examId;
+    if (q.studentId) filter.studentId = q.studentId;
+    if (q.classId) filter.classId = q.classId;
+    if (q.status) filter.status = q.status;
+    if (req.user!.role === UserRole.STUDENT || req.user!.role === UserRole.PARENT) filter.status = "published";
+    if (req.user!.role === UserRole.STUDENT) {
+      const student = await Student.findOne({ schoolId, userId: req.user!.userId }).select("_id").lean();
+      filter.studentId = student ? student._id : { $in: [] };
+    }
+    if (req.user!.role === UserRole.PARENT) {
+      const children = await Student.find({ schoolId, parentIds: req.user!.userId }).select("_id").lean();
+      filter.studentId = { $in: children.map((c) => c._id) };
+    }
+    if (req.user!.role === UserRole.TEACHER) {
+      const teacher = await Teacher.findOne({ userId: req.user!.userId, schoolId, status: "active" }).select("classTeacherOf").lean();
+      const classIds = teacher?.classTeacherOf ?? [];
+      if (!classIds.length) {
+        res.json({ data: [], pagination: { page: q.page, limit: q.limit, total: 0, totalPages: 0 } });
+        return;
+      }
+      if (q.classId && !classIds.some((id: any) => id.toString() === String(q.classId))) {
+        throw AppError.forbidden("You are not assigned to this class");
+      }
+      if (!q.classId) filter.classId = { $in: classIds };
+    }
+    const skip = (q.page - 1) * q.limit;
+    const [data, total] = await Promise.all([
+      ExamResult.find(filter).populate("examId studentId classId sectionId marks.subjectId").sort({ createdAt: -1 }).skip(skip).limit(q.limit).lean(),
+      ExamResult.countDocuments(filter),
+    ]);
+    res.json({ data, pagination: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) } });
+  } catch (e) { next(e); }
+}
+export async function getResultById(req: Request, res: Response, next: NextFunction) {
+  try {
+    const p: any = req.validatedParams || {};
+    const schoolId = getTenantId(req);
+    const result: any = await ExamResult.findOne(
+      examFilter(req, { _id: p.id, ...([UserRole.PARENT, UserRole.STUDENT].some((role) => role === req.user!.role) ? { status: "published" } : {}) }),
+    ).populate("examId studentId classId sectionId marks.subjectId").lean();
+    if (!result) throw AppError.notFound("Result not found");
+    if (req.user!.role === UserRole.STUDENT) {
+      const student = await Student.findOne({ _id: result.studentId?._id || result.studentId, schoolId, userId: req.user!.userId }).select("_id").lean();
+      if (!student) throw AppError.forbidden("You can only view your own result");
+    }
+    if (req.user!.role === UserRole.PARENT) {
+      const student = await Student.findOne({ _id: result.studentId?._id || result.studentId, schoolId, parentIds: req.user!.userId }).select("_id").lean();
+      if (!student) throw AppError.forbidden("You can only view your child's result");
+    }
+    if (req.user!.role === UserRole.TEACHER) {
+      const exam = result.examId;
+      const subjectIds = (result.marks ?? []).map((m: any) => (m.subjectId?._id || m.subjectId)?.toString()).filter(Boolean);
+      await assertTeacherCanMark(req, { classId: result.classId?._id || result.classId, ...(exam ? { classId: exam.classId || result.classId?._id || result.classId } : {}) }, subjectIds);
+    }
+    res.json({ result });
+  } catch (e) { next(e); }
+}
 export async function downloadReportCard(req:Request,res:Response,next:NextFunction){try{const p:any=req.validatedParams||{};const result:any=await ExamResult.findOne(examFilter(req,{_id:p.id,status:"published"})).populate("examId studentId classId sectionId marks.subjectId").lean();if(!result)throw AppError.notFound("Published result not found");const studentId=result.studentId?._id||result.studentId;if(req.user!.role===UserRole.STUDENT){const own=await Student.findOne({_id:studentId,schoolId:getTenantId(req),userId:req.user!.userId}).select("_id").lean();if(!own)throw AppError.forbidden("You can only download your own report card");}if(req.user!.role===UserRole.PARENT){const child=await Student.findOne({_id:studentId,schoolId:getTenantId(req),parentIds:req.user!.userId}).select("_id").lean();if(!child)throw AppError.forbidden("You can only download your child's report card");}const school=await School.findById(getTenantId(req)).select("name address phone email").lean();const PDFDocument=(await import("pdfkit")).default;const doc=new PDFDocument({margin:48});const chunks:Buffer[]=[];doc.on("data",(chunk:Buffer)=>chunks.push(chunk));doc.on("end",()=>{const safeName=String(result.studentId?.firstName||"student").replace(/[^a-zA-Z0-9_-]+/g,"-");res.setHeader("Content-Type","application/pdf");res.setHeader("Content-Disposition",`attachment; filename="report-card-${safeName}.pdf"`);res.send(Buffer.concat(chunks));});doc.fontSize(18).text(school?.name||"School ERP",{align:"center"});doc.fontSize(10).text(school?.address||"",{align:"center"});doc.text([school?.phone,school?.email].filter(Boolean).join(" | "),{align:"center"});doc.moveDown();doc.fontSize(16).text("Academic Report Card",{align:"center"});doc.moveDown();doc.fontSize(11).text(`Exam: ${result.examId?.name||"-"}`);doc.text(`Student: ${result.studentId?.firstName||""} ${result.studentId?.lastName||""}`);doc.text(`Admission No: ${result.studentId?.admissionNo||"-"}`);doc.text(`Class: ${result.classId?.displayName||"-"}${result.sectionId?.name?` - ${result.sectionId.name}`:""}`);doc.moveDown();doc.font("Helvetica-Bold").text("Subject | Marks | Maximum");doc.font("Helvetica");for(const mark of result.marks||[])doc.text(`${mark.subjectId?.name||"Subject"} | ${mark.absent?"Absent":mark.value} | ${result.examId?.subjects?.find((s:any)=>(s.subjectId?._id||s.subjectId)?.toString()===mark.subjectId?._id?.toString())?.maxMarks??"-"}`);doc.moveDown();doc.font("Helvetica-Bold").text(`Total: ${result.obtainedMarks} / ${result.totalMarks}`);doc.text(`Percentage: ${result.percentage}%`);doc.text(`Grade: ${result.grade}`);doc.text(`Result: ${String(result.result).toUpperCase()}`);doc.end();}catch(e){next(e);}}

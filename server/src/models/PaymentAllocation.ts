@@ -41,6 +41,7 @@ schema.pre("validate", async function () {
 schema.pre("save", function () { if (!this.isNew && this.isModified()) throw new Error("Payment allocations are immutable"); });
 schema.pre("findOneAndUpdate", function () { throw new Error("Payment allocations are immutable"); });
 schema.pre("updateOne", function () { throw new Error("Payment allocations are immutable"); });
+schema.pre("updateMany", function () { throw new Error("Payment allocations are immutable"); });
 schema.pre("deleteOne", function () { throw new Error("Payment allocations are immutable"); });
 schema.pre("deleteMany", function () { throw new Error("Payment allocations are immutable"); });
 schema.index({ schoolId: 1, paymentId: 1, feeItemId: 1, type: 1 }, { unique: true, partialFilterExpression: { type: "allocation" } });

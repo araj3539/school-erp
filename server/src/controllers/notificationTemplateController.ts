@@ -11,7 +11,8 @@ export async function listNotificationTemplates(req: Request, res: Response, nex
 export async function upsertNotificationTemplate(req: Request, res: Response, next: NextFunction) {
   try {
     const schoolId = getTenantId(req);
-    const data = req.body;
+    const body = (req.validatedBody || req.body) as { name: string; category: string; subject?: string; body: string; channels: string[] };
+    const data = { name: body.name, category: body.category, subject: body.subject, body: body.body, channels: body.channels };
     const existing = await NotificationTemplate.findOne({ schoolId, name: data.name, category: data.category }).lean();
     const template = await NotificationTemplate.findOneAndUpdate(
       { schoolId, name: data.name, category: data.category },
