@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from "express";
 import { authenticate, requirePermission, requireRole, validate, reserveTenantUsage } from "../middleware/index.js";
 import { register, login, refresh, logout, me, changePassword } from "../controllers/authController.js";
 import { getUsers, getUserById, createUser, updateUser, deleteUser } from "../controllers/userController.js";
-import { CreateUserSchema, UpdateTenantUserSchema, IdParamSchema } from "../validators/index.js";
+import { CreateUserSchema, UpdateTenantUserSchema, IdParamSchema, UserQuerySchema } from "../validators/index.js";
 import { UserRole } from "@school-erp/shared";
 
 const router = Router();
@@ -19,7 +19,7 @@ router.post("/mobile/refresh", mobileAuth, refresh);
 router.post("/logout", authenticate, logout);
 router.get("/me", authenticate, me);
 router.put("/change-password", authenticate, changePassword);
-router.get("/users", authenticate, requirePermission("users:read"), getUsers);
+router.get("/users", authenticate, requirePermission("users:read"), validate(UserQuerySchema, "query"), getUsers);
 router.get("/users/:id", authenticate, requirePermission("users:read"), validate(IdParamSchema, "params"), getUserById);
 router.post("/users", authenticate, requirePermission("users:write"), validate(CreateUserSchema), reserveTenantUsage("school_users"), createUser);
 router.put("/users/:id", authenticate, requirePermission("users:write"), validate(IdParamSchema, "params"), validate(UpdateTenantUserSchema), updateUser);

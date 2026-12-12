@@ -9,7 +9,7 @@ import { getTenantId } from "../utils/tenant.js";
 
 export async function getUsers(req: Request, res: Response, next: NextFunction) {
   try {
-    const query = req.validatedQuery as any;
+    const query = (req.validatedQuery || {}) as any;
     const { page = 1, limit = 20, sortBy, sortOrder, ...filters } = query;
     const dbQuery: any = { schoolId: getTenantId(req) };
     if (filters.role) dbQuery.role = filters.role;

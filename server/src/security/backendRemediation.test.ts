@@ -4,16 +4,20 @@ import { AppError } from "../utils/errors.js";
 import { errorHandler } from "../middleware/errorHandler.js";
 import { ModuleIdSchema } from "../validators/moduleEntitlementValidators.js";
 import { PaymentAllocation } from "../models/PaymentAllocation.js";
-import { PTMSession, Student, Teacher, AcademicYear, ExamResult, School } from "../models/index.js";
+import { PTMSession, Student, Teacher, AcademicYear, ExamResult, School, User } from "../models/index.js";
 import { updateAppointment } from "../services/ptmService.js";
 import { list as listStudentBehaviour } from "../controllers/studentBehaviourController.js";
 import { getAtRiskStudents } from "../services/atRiskStudentService.js";
 import { getResultById } from "../controllers/examController.js";
+import { getUsers } from "../controllers/userController.js";
+import { listAuditLogs } from "../controllers/auditLogController.js";
 import { startCalendarAutomationWorker } from "../services/calendarAutomationWorker.js";
 import * as calendarAutomationService from "../services/calendarAutomationService.js";
 import * as ptmService from "../services/ptmService.js";
 import * as studentBehaviourService from "../services/studentBehaviourService.js";
+import * as auditLogService from "../services/auditLog.js";
 import academicCalendarRoutes from "../routes/academicCalendarRoutes.js";
+import authRoutes from "../routes/authRoutes.js";
 import ptmRoutes from "../routes/ptmRoutes.js";
 import saasInvoiceRoutes from "../routes/saasInvoiceRoutes.js";
 import studentBehaviourRoutes from "../routes/studentBehaviourRoutes.js";
@@ -177,5 +181,57 @@ describe("backend remediation regression suite", () => {
 
     expect(runSpy).toHaveBeenCalledTimes(2);
     expect(consoleSpy).toHaveBeenCalled();
+  });
+
+  it("validates query params on GET /auth/users and handles empty validatedQuery defensively", async () => {
+    const usersRouteLayer = authRoutes.stack.find((layer: any) => layer.route?.path === "/users" && layer.route?.methods?.get);
+    expect(usersRouteLayer).toBeTruthy();
+    expect(usersRouteLayer!.route!.stack.length).toBe(4);
+
+    vi.spyOn(User, "find").mockReturnValue({
+      sort: () => ({
+        skip: () => ({
+          limit: () => ({
+            lean: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      }),
+    } as any);
+    vi.spyOn(User, "countDocuments").mockResolvedValue(0);
+
+    const res = mockRes();
+    const next = vi.fn();
+    await getUsers(
+      { user: { userId: "u1", role: UserRole.PRINCIPAL, schoolId: "507f1f77bcf86cd799439001" } } as any,
+      res,
+      next,
+    );
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({
+      data: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    });
+  });
+
+  it("uses getTenantId in listAuditLogs so SUPER_ADMIN tenant header works cleanly", async () => {
+    const schoolId = "507f1f77bcf86cd799439011";
+    const auditSpy = vi.spyOn(auditLogService, "getAuditLogs").mockResolvedValue({ logs: [], total: 0 });
+    const res = mockRes();
+    const next = vi.fn();
+
+    await listAuditLogs(
+      {
+        user: { userId: "sa1", role: UserRole.SUPER_ADMIN },
+        get: (header: string) => (header.toLowerCase() === "x-school-id" ? schoolId : undefined),
+        query: { page: "2", limit: "15", entity: "Student" },
+      } as any,
+      res,
+      next,
+    );
+
+    expect(next).not.toHaveBeenCalled();
+    expect(auditSpy).toHaveBeenCalledWith(expect.objectContaining({ schoolId, entity: "Student", page: 2, limit: 15 }));
+    expect(res.json).toHaveBeenCalledWith({ logs: [], total: 0, page: 2, limit: 15 });
   });
 });

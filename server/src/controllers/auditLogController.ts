@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { getAuditLogs } from "../services/auditLog.js";
 import { AppError } from "../utils/errors.js";
+import { getTenantId } from "../utils/tenant.js";
 
 export async function listAuditLogs(req: Request, res: Response, next: NextFunction) {
   try {
-    const schoolId = req.user?.schoolId;
-    if (!schoolId) throw AppError.forbidden("Audit logs require a school context");
+    const schoolId = getTenantId(req);
 
     const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? "20"), 10) || 20));

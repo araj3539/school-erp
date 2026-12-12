@@ -25,6 +25,7 @@ const PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/homework$/, "Homework"],
   [/^\/notices$/, "Notices"],
   [/^\/timetable$/, "Timetable"],
+  [/^\/calendar$/, "School Calendar"],
   [/^\/fees$/, "Fees"],
   [/^\/fee-operations$/, "Fee Operations"],
   [/^\/payment-allocation$/, "Manual Payment Allocation"],
