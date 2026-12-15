@@ -5,6 +5,7 @@ import { useUIStore } from "../../store/uiStore";
 import { useAuth } from "../../hooks";
 import { useAuthStore } from "../../store/authStore";
 import { getPageTitle } from "../../hooks/useDocumentTitle";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import api from "../../lib/api";
 
 function getGreeting(now: Date): string {
@@ -28,7 +29,8 @@ export function Header() {
 
   const unreadQuery = useQuery({
     queryKey: ["notifications", "unread-count", user?._id ?? user?.email, user?.schoolId ?? activeSchoolId],
-    queryFn: async () => (await api.get("/notifications", { params: { page: 1, limit: 1, unreadOnly: true } })).data as { unread?: number },
+    queryFn: async () =>
+      (await api.get("/notifications", { params: { page: 1, limit: 1, unreadOnly: true } })).data as { unread?: number },
     enabled: Boolean(user) && canViewNotifications && Boolean(user?.schoolId || activeSchoolId),
     staleTime: 30_000,
     refetchInterval: 60_000,
@@ -36,7 +38,7 @@ export function Header() {
   const unreadCount = unreadQuery.data?.unread ?? 0;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-slate-200/75 bg-white/80 backdrop-blur-2xl">
       <div className="flex min-h-[4.5rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <button
@@ -51,47 +53,66 @@ export function Header() {
           </button>
 
           <div className="min-w-0 lg:hidden">
-            <p className="truncate text-base font-bold tracking-tight text-slate-950">{pageTitle || "School ERP"}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-600">Management workspace</p>
+            <p className="font-display truncate text-base font-bold tracking-tight text-slate-950">
+              {pageTitle || "School ERP"}
+            </p>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-600">
+              Campus OS
+            </p>
           </div>
 
           <div className="hidden min-w-0 lg:block">
             {pathname === "/dashboard" || !pageTitle ? (
-              <>
-                <p className="text-sm font-semibold text-slate-900">{getGreeting(today)}</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {today.toLocaleDateString("en-IN", { weekday: "long", month: "long", day: "numeric" })}
-                  {activeSchool ? ` · ${activeSchool.name}` : ""}
-                </p>
-              </>
+              <div className="flex items-center gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-display text-sm font-bold text-slate-950">{getGreeting(today)}</p>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                      <span className="telemetry-dot" />
+                      Live
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {today.toLocaleDateString("en-IN", { weekday: "long", month: "long", day: "numeric" })}
+                    {activeSchool ? ` · ${activeSchool.name}` : ""}
+                  </p>
+                </div>
+              </div>
             ) : (
               <>
-                <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                  <Link to="/dashboard" className="font-medium transition hover:text-primary-700">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+                  <Link to="/dashboard" className="font-semibold transition hover:text-primary-600">
                     Dashboard
                   </Link>
                   <span aria-hidden="true">/</span>
-                  <span className="font-semibold text-primary-700">{pageTitle}</span>
+                  <span className="font-bold text-primary-700">{pageTitle}</span>
                 </div>
-                <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{pageTitle}</p>
+                <p className="font-display mt-0.5 truncate text-sm font-bold text-slate-950">{pageTitle}</p>
               </>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            className="focus-ring hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:bg-white hover:text-slate-800 sm:inline-flex"
+            className="focus-ring hidden items-center gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-2 text-xs font-semibold text-slate-500 transition-all hover:border-primary-400/70 hover:bg-white hover:text-slate-900 hover:shadow-sm sm:inline-flex"
             aria-label="Open quick navigation command palette"
           >
-            <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            <span>Quick jump…</span>
-            <kbd className="inline-flex items-center gap-0.5"><Command className="h-2.5 w-2.5" aria-hidden="true" />K</kbd>
+            <Search className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+            <span>Command jump…</span>
+            <kbd className="inline-flex items-center gap-0.5">
+              <Command className="h-2.5 w-2.5" aria-hidden="true" />K
+            </kbd>
           </button>
 
-          <time dateTime={today.toISOString().slice(0, 10)} className="hidden text-xs font-medium text-slate-500 xl:block">
+          <ThemeToggle />
+
+          <time
+            dateTime={today.toISOString().slice(0, 10)}
+            className="hidden rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-500 xl:block"
+          >
             {today.toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" })}
           </time>
 
@@ -100,28 +121,30 @@ export function Header() {
               type="button"
               onClick={() => navigate("/notifications")}
               aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : "Open notifications"}
-              className="focus-ring relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="focus-ring relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-slate-500 transition-all hover:border-slate-200/80 hover:bg-white hover:text-slate-900"
             >
               <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
               {unreadCount > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex min-w-[1.1rem] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-white">
+                <span className="absolute right-1 top-1 flex min-w-[1.05rem] items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-1 text-[9px] font-bold leading-4 text-white shadow-[0_0_12px_rgba(244,63,94,0.75)] ring-2 ring-white">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </button>
           )}
 
-          <div className="hidden h-8 w-px bg-slate-200 sm:block" aria-hidden="true" />
+          <div className="hidden h-7 w-px bg-slate-200/80 sm:block" aria-hidden="true" />
           <div className="flex items-center gap-2.5">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-sm font-bold text-white shadow-sm shadow-primary-600/20"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 via-cyan-500 to-indigo-500 text-sm font-bold text-white shadow-[0_6px_18px_-4px_rgba(6,182,212,0.55)] ring-1 ring-white/30"
               aria-hidden="true"
             >
               {initials}
             </div>
             <div className="hidden min-w-0 md:block">
-              <p className="max-w-44 truncate text-sm font-semibold text-slate-800">{user?.email || "User"}</p>
-              <p className="text-xs capitalize text-slate-500">{user?.role?.replace(/_/g, " ") || "Account"}</p>
+              <p className="max-w-44 truncate text-xs font-bold text-slate-900">{user?.email || "User"}</p>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-primary-700">
+                {user?.role?.replace(/_/g, " ") || "Account"}
+              </p>
             </div>
           </div>
         </div>

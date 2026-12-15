@@ -18,12 +18,11 @@ export function PremiumCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200",
-        hover && "group hover:shadow-md",
-        glass && "bg-white border-slate-200",
-        gradient &&
-          "border-transparent bg-gradient-to-br from-white via-slate-50/50 to-slate-100/50",
-        className
+        "surface relative overflow-hidden transition-all duration-200",
+        hover && "group hover:border-primary-400/50 hover:shadow-lift",
+        glass && "backdrop-blur-2xl",
+        gradient && "bg-gradient-to-br from-white/90 via-primary-50/30 to-indigo-50/20",
+        className,
       )}
     >
       {children}
@@ -37,9 +36,7 @@ interface CardHeaderProps {
 }
 
 export function PremiumCardHeader({ children, className }: CardHeaderProps) {
-  return (
-    <div className={cn("border-b border-slate-100/50 bg-white/30 px-6 py-4", className)}>{children}</div>
-  );
+  return <div className={cn("border-b border-slate-200/70 px-6 py-4", className)}>{children}</div>;
 }
 
 interface CardContentProps {
@@ -57,7 +54,5 @@ interface CardFooterProps {
 }
 
 export function PremiumCardFooter({ children, className }: CardFooterProps) {
-  return (
-    <div className={cn("border-t border-slate-100/50 bg-white/30 px-6 py-4", className)}>{children}</div>
-  );
+  return <div className={cn("border-t border-slate-200/70 px-6 py-4", className)}>{children}</div>;
 }

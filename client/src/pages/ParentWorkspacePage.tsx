@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   Award,
@@ -14,12 +15,15 @@ import {
   HeartHandshake,
   Megaphone,
   ShieldAlert,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { SpringNumber } from "../components/motion/SpringNumber";
+import { SpotlightCard } from "../components/motion/SpotlightCard";
+import { StaggerGroup, StaggerItem } from "../components/motion/StaggerReveal";
 import {
   classifyPeriodState,
   computeAttendanceHealth,
@@ -128,21 +132,46 @@ export default function ParentWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-primary-950 p-6 text-white sm:p-8">
+      {/* 2030 Holographic Family Hero Banner */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="relative overflow-hidden rounded-3xl bg-primary-950 p-6 text-white sm:p-8"
+      >
         <div
-          className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rotate-12 rounded-3xl border border-white/10"
           aria-hidden="true"
+          className="animate-orbit-slow pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-cyan-400/20"
+        >
+          <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300 shadow-[0_0_12px_#22d3ee]" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-20 h-48 w-48 rounded-full bg-indigo-500/20 blur-[70px]"
         />
+
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-300">
-              Family workspace · {data.academicYear?.name || "Current academic year"}
-            </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Stay close to {child.firstName}’s school day.
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">
+                <span className="telemetry-dot" />
+                Family Hub
+              </span>
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300/90">
+                {data.academicYear?.name || "Current academic year"}
+              </span>
+            </div>
+            <h1 className="font-display mt-3 flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              <Sparkles className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
+              <span>
+                Stay close to{" "}
+                <span className="bg-gradient-to-r from-cyan-300 via-teal-200 to-indigo-300 bg-clip-text text-transparent">
+                  {child.firstName}’s
+                </span>{" "}
+                school day.
+              </span>
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-primary-100/80">
+            <p className="mt-1.5 max-w-xl font-mono text-xs text-slate-300">
               {child.firstName} {child.lastName} · {child.classId?.displayName || "Class not assigned"}
               {child.sectionId?.name ? ` · Section ${child.sectionId.name}` : ""}
               {child.admissionNo ? ` · ${child.admissionNo}` : ""}
@@ -151,9 +180,9 @@ export default function ParentWorkspacePage() {
           {child._id && (
             <Link
               to={`/students/${child._id}`}
-              className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+              className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:border-cyan-300/50 hover:bg-white/20"
             >
-              <UserRound className="h-4 w-4" aria-hidden="true" />
+              <UserRound className="h-4 w-4 text-cyan-300" aria-hidden="true" />
               View Student Profile
             </Link>
           )}
@@ -165,24 +194,24 @@ export default function ParentWorkspacePage() {
             <Link
               key={label}
               to={to}
-              className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-semibold text-primary-100 transition hover:bg-white/15 hover:text-white"
+              className="group flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-300/40 hover:bg-white/15 hover:text-white"
             >
               <span className="flex items-center gap-2 truncate">
-                <Icon className="h-3.5 w-3.5 shrink-0 text-primary-300" aria-hidden="true" />
+                <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
                 <span className="truncate">{label}</span>
               </span>
-              <ArrowRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+              <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* Multi-child Switcher */}
       {children.length > 1 && (
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-950">Switch Linked Child ({children.length})</h2>
+              <h2 className="font-display text-sm font-bold text-slate-950">Switch Linked Child ({children.length})</h2>
               <p className="text-xs text-slate-500">All KPIs and quick links below update immediately.</p>
             </div>
             <div className="w-full sm:w-64">
@@ -213,16 +242,18 @@ export default function ParentWorkspacePage() {
                     type="button"
                     onClick={() => setParams({ childId: item._id })}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border p-3 text-left transition",
+                      "flex items-center gap-3 rounded-xl border p-3 text-left transition-all",
                       active
-                        ? "border-primary-600 bg-primary-50/70 ring-1 ring-primary-600"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
+                        ? "border-primary-500 bg-primary-50/70 ring-1 ring-primary-500/40"
+                        : "border-slate-200/80 bg-white/80 hover:border-primary-400/50 hover:bg-white",
                     )}
                   >
                     <div
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold",
-                        active ? "bg-primary-600 text-white" : "bg-slate-100 text-slate-700",
+                        active
+                          ? "bg-gradient-to-br from-primary-500 to-cyan-500 text-white"
+                          : "bg-slate-100 text-slate-700",
                       )}
                     >
                       {item.firstName?.charAt(0)}
@@ -245,86 +276,94 @@ export default function ParentWorkspacePage() {
         </Card>
       )}
 
-      {/* KPI Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Attendance</p>
-              <p className="mt-1.5 text-2xl font-bold text-slate-950">
-                <SpringNumber value={summary.attendanceRate} formatter={(v) => `${Math.round(v)}%`} />
-              </p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <Badge variant={attendanceHealth.variant}>{attendanceHealth.label}</Badge>
-                <span className="text-xs text-slate-500">
-                  {summary.attendancePresent}/{summary.attendanceTotal}d
-                </span>
+      {/* Spotlight KPI Deck with Staggered Reveal */}
+      <StaggerGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerItem>
+          <SpotlightCard className="h-full p-5 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Attendance</p>
+                <p className="font-display mt-1.5 text-3xl font-bold text-slate-950 tabular-nums">
+                  <SpringNumber value={summary.attendanceRate} formatter={(v) => `${Math.round(v)}%`} />
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <Badge variant={attendanceHealth.variant}>{attendanceHealth.label}</Badge>
+                  <span className="font-mono text-xs text-slate-500">
+                    {summary.attendancePresent}/{summary.attendanceTotal}d
+                  </span>
+                </div>
+              </div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600">
+                <Calendar className="h-5 w-5" />
               </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <Calendar className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </SpotlightCard>
+        </StaggerItem>
 
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Fee Balance</p>
-              <p className="mt-1.5 text-2xl font-bold text-slate-950">
-                <SpringNumber value={Number(summary.fee.balance || 0)} formatter={(v) => formatCurrency(Math.round(v))} />
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {summary.fee.overdue ? (
-                  <span className="font-semibold text-rose-700">{formatCurrency(summary.fee.overdue)} overdue</span>
-                ) : (
-                  `${feeProgress.percentPaid}% paid`
-                )}
-              </p>
+        <StaggerItem>
+          <SpotlightCard className="h-full p-5 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Fee Balance</p>
+                <p className="font-display mt-1.5 text-3xl font-bold text-slate-950 tabular-nums">
+                  <SpringNumber value={Number(summary.fee.balance || 0)} formatter={(v) => formatCurrency(Math.round(v))} />
+                </p>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {summary.fee.overdue ? (
+                    <span className="font-semibold text-rose-700">{formatCurrency(summary.fee.overdue)} overdue</span>
+                  ) : (
+                    `${feeProgress.percentPaid}% paid`
+                  )}
+                </p>
+              </div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
+                <CreditCard className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <CreditCard className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </SpotlightCard>
+        </StaggerItem>
 
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Homework</p>
-              <p className="mt-1.5 text-2xl font-bold text-slate-950">
-                <SpringNumber value={data.upcomingHomework?.length ?? 0} />
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Due in next 14 days</p>
+        <StaggerItem>
+          <SpotlightCard className="h-full p-5 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Homework</p>
+                <p className="font-display mt-1.5 text-3xl font-bold text-slate-950 tabular-nums">
+                  <SpringNumber value={data.upcomingHomework?.length ?? 0} />
+                </p>
+                <p className="mt-1.5 text-xs text-slate-500">Due in next 14 days</p>
+              </div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/12 text-cyan-600">
+                <ClipboardList className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
-              <ClipboardList className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </SpotlightCard>
+        </StaggerItem>
 
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Exams</p>
-              <p className="mt-1.5 text-2xl font-bold text-slate-950">
-                <SpringNumber value={data.upcomingExams?.length ?? 0} />
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Published assessments</p>
+        <StaggerItem>
+          <SpotlightCard className="h-full p-5 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Exams</p>
+                <p className="font-display mt-1.5 text-3xl font-bold text-slate-950 tabular-nums">
+                  <SpringNumber value={data.upcomingExams?.length ?? 0} />
+                </p>
+                <p className="mt-1.5 text-xs text-slate-500">Published assessments</p>
+              </div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600">
+                <GraduationCap className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          </SpotlightCard>
+        </StaggerItem>
+      </StaggerGroup>
 
       {/* Parent Action Center */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-700">Parent Action Center</p>
-            <h2 className="mt-0.5 text-lg font-bold text-slate-950">What needs your attention</h2>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary-700">Parent Action Center</p>
+            <h2 className="font-display mt-0.5 text-lg font-bold text-slate-950">What needs your attention</h2>
           </div>
           <Badge variant={actions.length ? "warning" : "success"}>
             {actions.length ? `${actions.length} item${actions.length > 1 ? "s" : ""}` : "All clear"}
@@ -332,41 +371,40 @@ export default function ParentWorkspacePage() {
         </CardHeader>
         <CardContent>
           {actions.length ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <StaggerGroup className="grid gap-3 md:grid-cols-2">
               {actions.map((action) => (
-                <div
-                  key={action.id}
-                  className={cn(
-                    "rounded-xl border p-4 transition",
-                    action.id === "fee-overdue"
-                      ? "border-rose-200 bg-rose-50/50"
-                      : "border-slate-200 bg-slate-50/40 hover:bg-white",
-                  )}
-                >
-                  <div className="flex gap-3">
-                    <action.icon
-                      className={cn(
-                        "mt-0.5 h-5 w-5 shrink-0",
-                        action.id === "fee-overdue" ? "text-rose-600" : "text-primary-600",
-                      )}
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-slate-900">{action.title}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">{action.detail}</p>
-                      {action.to && (
-                        <Link
-                          className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-primary-700 hover:underline"
-                          to={action.to.startsWith("/portal-") ? `${action.to}${childQuery}` : action.to}
-                        >
-                          Open <ArrowRight className="h-3 w-3" />
-                        </Link>
-                      )}
+                <StaggerItem key={action.id}>
+                  <SpotlightCard
+                    className={cn(
+                      "h-full p-4",
+                      action.id === "fee-overdue" && "border-rose-400/45 bg-rose-500/10",
+                    )}
+                  >
+                    <div className="flex gap-3">
+                      <action.icon
+                        className={cn(
+                          "mt-0.5 h-5 w-5 shrink-0",
+                          action.id === "fee-overdue" ? "text-rose-600" : "text-primary-600",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-slate-900">{action.title}</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-600">{action.detail}</p>
+                        {action.to && (
+                          <Link
+                            className="mt-2.5 inline-flex items-center gap-1 font-mono text-xs font-bold text-primary-700 hover:underline"
+                            to={action.to.startsWith("/portal-") ? `${action.to}${childQuery}` : action.to}
+                          >
+                            Open <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  </SpotlightCard>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGroup>
           ) : (
             <div className="flex items-center gap-3 py-4 text-sm text-slate-600">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -383,7 +421,7 @@ export default function ParentWorkspacePage() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-amber-600" />
               <div>
-                <h2 className="text-base font-bold text-slate-950">Behaviour & Commendation Notes</h2>
+                <h2 className="font-display text-base font-bold text-slate-950">Behaviour &amp; Commendation Notes</h2>
                 <p className="text-xs text-slate-500">
                   {unacknowledgedBehaviour.length
                     ? `${unacknowledgedBehaviour.length} note(s) awaiting your acknowledgment`
@@ -396,7 +434,7 @@ export default function ParentWorkspacePage() {
             {behaviourRecords.slice(0, 4).map((rec: any) => (
               <div
                 key={rec._id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -404,7 +442,7 @@ export default function ParentWorkspacePage() {
                       {rec.kind}
                     </Badge>
                     <span className="text-sm font-bold text-slate-900">{rec.category}</span>
-                    <span className="text-xs text-slate-400">{formatDate(rec.occurredAt)}</span>
+                    <span className="font-mono text-xs text-slate-400">{formatDate(rec.occurredAt)}</span>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-slate-600">{rec.description}</p>
                 </div>
@@ -431,10 +469,10 @@ export default function ParentWorkspacePage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-950">Recent Attendance Strip</h2>
+              <h2 className="font-display text-base font-bold text-slate-950">Recent Attendance Strip</h2>
               <p className="text-xs text-slate-500">Last 10 recorded days for {child.firstName}</p>
             </div>
-            <Link to={`/portal-attendance${childQuery}`} className="text-xs font-bold text-primary-700 hover:underline">
+            <Link to={`/portal-attendance${childQuery}`} className="font-mono text-[11px] font-bold text-primary-700 hover:underline">
               Full log →
             </Link>
           </CardHeader>
@@ -446,9 +484,9 @@ export default function ParentWorkspacePage() {
                 return (
                   <div
                     key={row._id}
-                    className="flex min-w-[68px] flex-col items-center rounded-xl border border-slate-200 bg-white px-2.5 py-2"
+                    className="flex min-w-[68px] flex-col items-center rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-2"
                   >
-                    <span className="text-[10px] font-medium text-slate-400">
+                    <span className="font-mono text-[10px] font-medium text-slate-400">
                       {new Date(row.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                     </span>
                     <span
@@ -467,50 +505,58 @@ export default function ParentWorkspacePage() {
         </Card>
       )}
 
-      {/* 4-Panel Details Grid */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section icon={Calendar} title="Today’s timetable" empty="No classes scheduled today.">
-          {data.todayClasses?.map((item: any) => {
-            const live = classifyPeriodState(item.startTime, item.endTime);
-            return (
+      {/* 4-Panel Details Grid with Staggered Reveal */}
+      <StaggerGroup className="grid gap-6 lg:grid-cols-2">
+        <StaggerItem>
+          <Section icon={Calendar} title="Today’s timetable" empty="No classes scheduled today.">
+            {data.todayClasses?.map((item: any) => {
+              const live = classifyPeriodState(item.startTime, item.endTime);
+              return (
+                <Row
+                  key={item._id}
+                  title={item.subjectId?.name || "Class"}
+                  badge={live === "current" ? "Live" : undefined}
+                  detail={`${item.startTime || ""}${item.endTime ? `–${item.endTime}` : ""}`}
+                />
+              );
+            })}
+          </Section>
+        </StaggerItem>
+        <StaggerItem>
+          <Section icon={ClipboardList} title="Upcoming homework" empty="No homework due soon.">
+            {data.upcomingHomework?.map((item: any) => (
               <Row
                 key={item._id}
-                title={item.subjectId?.name || "Class"}
-                badge={live === "current" ? "Live" : undefined}
-                detail={`${item.startTime || ""}${item.endTime ? `–${item.endTime}` : ""}`}
+                title={item.title}
+                detail={item.dueDate ? formatDate(item.dueDate) : "No due date"}
               />
-            );
-          })}
-        </Section>
-        <Section icon={ClipboardList} title="Upcoming homework" empty="No homework due soon.">
-          {data.upcomingHomework?.map((item: any) => (
-            <Row
-              key={item._id}
-              title={item.title}
-              detail={item.dueDate ? formatDate(item.dueDate) : "No due date"}
-            />
-          ))}
-        </Section>
-        <Section icon={GraduationCap} title="Exams" empty="No upcoming published exams.">
-          {data.upcomingExams?.map((item: any) => (
-            <Row
-              key={item._id}
-              title={item.name}
-              detail={item.startDate ? formatDate(item.startDate) : "Date pending"}
-            />
-          ))}
-        </Section>
-        <Section icon={Megaphone} title="Notices" empty="No current notices.">
-          {data.notices?.map((item: any) => (
-            <Row
-              key={item._id}
-              title={item.title}
-              badge={item.priority === "urgent" || item.priority === "high" ? item.priority : undefined}
-              detail={item.publishAt ? formatDate(item.publishAt) : ""}
-            />
-          ))}
-        </Section>
-      </div>
+            ))}
+          </Section>
+        </StaggerItem>
+        <StaggerItem>
+          <Section icon={GraduationCap} title="Exams" empty="No upcoming published exams.">
+            {data.upcomingExams?.map((item: any) => (
+              <Row
+                key={item._id}
+                title={item.name}
+                detail={item.startDate ? formatDate(item.startDate) : "Date pending"}
+              />
+            ))}
+          </Section>
+        </StaggerItem>
+        <StaggerItem>
+          <Section icon={Megaphone} title="Notices" empty="No current notices.">
+            {data.notices?.map((item: any) => (
+              <Row
+                key={item._id}
+                title={item.title}
+                badge={item.priority === "urgent" || item.priority === "high" ? item.priority : undefined}
+                detail={item.publishAt ? formatDate(item.publishAt) : ""}
+              />
+            ))}
+          </Section>
+        </StaggerItem>
+      </StaggerGroup>
     </div>
   );
 }
@@ -560,11 +606,11 @@ export function buildParentActions(data: any): ParentAction[] {
 
 function Section({ icon: Icon, title, empty, children }: any) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <div className="flex items-center gap-2">
           <Icon className="h-4 w-4 text-primary-600" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-950">{title}</h2>
+          <h2 className="font-display text-base font-bold text-slate-950">{title}</h2>
         </div>
       </CardHeader>
       <CardContent>
@@ -589,7 +635,7 @@ function Row({ title, detail, badge }: { title: string; detail: string; badge?: 
           </Badge>
         )}
       </div>
-      <span className="shrink-0 text-xs font-medium text-slate-500">{detail}</span>
+      <span className="shrink-0 font-mono text-xs font-medium text-slate-500">{detail}</span>
     </div>
   );
 }

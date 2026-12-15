@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import {
   Bell,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   GraduationCap,
   MapPin,
   Search,
+  Sparkles,
   UserCheck,
   UserX,
   Users,
@@ -22,6 +24,8 @@ import { Input } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
 import { Badge } from "../components/ui/Badge";
 import { SpringNumber } from "../components/motion/SpringNumber";
+import { SpotlightCard } from "../components/motion/SpotlightCard";
+import { StaggerGroup, StaggerItem } from "../components/motion/StaggerReveal";
 import {
   ATTENDANCE_STATUS_OPTIONS,
   shiftCalendarDate,
@@ -194,7 +198,7 @@ export default function TeacherWorkspacePage() {
   if (isLoading) {
     return (
       <div className="space-y-5">
-        <div className="h-36 animate-pulse rounded-3xl bg-slate-200" />
+        <div className="h-40 animate-pulse rounded-3xl bg-slate-200" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-200" />
@@ -219,28 +223,56 @@ export default function TeacherWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-primary-950 px-6 py-7 text-white sm:px-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      {/* 2030 Holographic Teacher Hero Banner */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="relative overflow-hidden rounded-3xl bg-primary-950 px-6 py-7 text-white sm:px-8"
+      >
+        <div
+          aria-hidden="true"
+          className="animate-orbit-slow pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-cyan-400/20"
+        >
+          <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300 shadow-[0_0_12px_#22d3ee]" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-20 h-48 w-48 rounded-full bg-indigo-500/20 blur-[70px]"
+        />
+
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-300">
-              Teacher workspace · {data.academicYear?.name || "Current session"}
-            </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {greeting}, {data.teacher.firstName}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">
+                <span className="telemetry-dot" />
+                Faculty Deck
+              </span>
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300/90">
+                {data.academicYear?.name || "Current session"}
+              </span>
+            </div>
+            <h1 className="font-display mt-3 flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              <Sparkles className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
+              <span>
+                {greeting},{" "}
+                <span className="bg-gradient-to-r from-cyan-300 via-teal-200 to-indigo-300 bg-clip-text text-transparent">
+                  {data.teacher.firstName}
+                </span>
+              </span>
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-primary-100/80">
+            <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
               Live timetable, one-tap class roll call, upcoming homework, and authorized exam grading in one command
               view.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <div className="flex items-center gap-1.5 rounded-xl bg-white/10 p-1.5">
+            <div className="flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md">
               <button
                 type="button"
                 aria-label="Previous day"
                 onClick={() => setDate((d) => shiftCalendarDate(d, -1))}
-                className="rounded-lg p-1.5 text-primary-100 hover:bg-white/15"
+                className="rounded-lg p-1.5 text-cyan-200 transition hover:bg-white/15 hover:text-white"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -249,13 +281,13 @@ export default function TeacherWorkspacePage() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none"
+                className="rounded-lg bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 outline-none"
               />
               <button
                 type="button"
                 aria-label="Next day"
                 onClick={() => setDate((d) => shiftCalendarDate(d, 1))}
-                className="rounded-lg p-1.5 text-primary-100 hover:bg-white/15"
+                className="rounded-lg p-1.5 text-cyan-200 transition hover:bg-white/15 hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -263,7 +295,7 @@ export default function TeacherWorkspacePage() {
                 <button
                   type="button"
                   onClick={() => setDate(todayStr)}
-                  className="rounded-lg bg-primary-200 px-2.5 py-1.5 text-xs font-bold text-primary-950"
+                  className="rounded-lg bg-gradient-to-r from-cyan-400 to-teal-300 px-2.5 py-1.5 text-xs font-bold text-slate-950"
                 >
                   Today
                 </button>
@@ -271,45 +303,50 @@ export default function TeacherWorkspacePage() {
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      {/* KPI Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Spotlight KPI Deck with Staggered Reveal */}
+      <StaggerGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { icon: Clock3, label: "Periods Today", value: data.todayTimetable.length, tone: "bg-primary-50 text-primary-700" },
-          { icon: Users, label: "Assigned Classes", value: data.assignedClasses.length, tone: "bg-sky-50 text-sky-700" },
-          { icon: BookOpen, label: "Homework Due Soon", value: data.homework.length, tone: "bg-amber-50 text-amber-700" },
-          { icon: Bell, label: "Unread Notices", value: data.unreadNotifications, tone: "bg-rose-50 text-rose-700" },
+          { icon: Clock3, label: "Periods Today", value: data.todayTimetable.length, tone: "bg-cyan-500/12 text-cyan-600" },
+          { icon: Users, label: "Assigned Classes", value: data.assignedClasses.length, tone: "bg-indigo-500/12 text-indigo-600" },
+          { icon: BookOpen, label: "Homework Due Soon", value: data.homework.length, tone: "bg-amber-500/12 text-amber-600" },
+          { icon: Bell, label: "Unread Notices", value: data.unreadNotifications, tone: "bg-rose-500/12 text-rose-600" },
         ].map(({ icon: Icon, label: text, value, tone }) => (
-          <Card key={text}>
-            <CardContent className="flex items-center justify-between p-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{text}</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-950">
-                  <SpringNumber value={value} />
-                </p>
+          <StaggerItem key={text}>
+            <SpotlightCard className="h-full p-5 transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">{text}</p>
+                  <p className="font-display mt-1.5 text-3xl font-bold text-slate-950 tabular-nums">
+                    <SpringNumber value={value} />
+                  </p>
+                </div>
+                <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", tone)}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
               </div>
-              <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", tone)}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </div>
-            </CardContent>
-          </Card>
+            </SpotlightCard>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGroup>
 
-      {/* Live Period Spotlight */}
+      {/* Live Period Spotlight Cards */}
       {(currentPeriod || nextPeriod) && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <StaggerGroup className="grid gap-4 sm:grid-cols-2">
           {currentPeriod && (
-            <Card className="border-primary-300 bg-primary-50/60">
-              <CardContent className="p-4">
+            <StaggerItem>
+              <SpotlightCard className="h-full border-cyan-400/45 bg-primary-50/50 p-4">
                 <div className="flex items-center justify-between">
-                  <Badge variant="success">Live Now</Badge>
+                  <Badge variant="success" className="gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Live Now
+                  </Badge>
                   <span className="font-mono text-xs font-bold text-primary-800">
                     {currentPeriod.startTime}–{currentPeriod.endTime}
                   </span>
                 </div>
-                <p className="mt-2 text-base font-bold text-slate-950">
+                <p className="font-display mt-2 text-base font-bold text-slate-950">
                   {currentPeriod.subjectId?.name ?? "Subject"}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
@@ -317,41 +354,43 @@ export default function TeacherWorkspacePage() {
                   {currentPeriod.sectionId?.name ? ` · Section ${currentPeriod.sectionId.name}` : ""}
                   {currentPeriod.roomNumber ? ` · Room ${currentPeriod.roomNumber}` : ""}
                 </p>
-              </CardContent>
-            </Card>
+              </SpotlightCard>
+            </StaggerItem>
           )}
           {nextPeriod && (
-            <Card>
-              <CardContent className="p-4">
+            <StaggerItem>
+              <SpotlightCard className="h-full p-4">
                 <div className="flex items-center justify-between">
                   <Badge variant="info">Up Next</Badge>
                   <span className="font-mono text-xs font-bold text-slate-600">
                     {nextPeriod.startTime}–{nextPeriod.endTime}
                   </span>
                 </div>
-                <p className="mt-2 text-base font-bold text-slate-950">{nextPeriod.subjectId?.name ?? "Subject"}</p>
+                <p className="font-display mt-2 text-base font-bold text-slate-950">
+                  {nextPeriod.subjectId?.name ?? "Subject"}
+                </p>
                 <p className="mt-0.5 text-xs text-slate-600">
                   {label(nextPeriod.classId, "Class")}
                   {nextPeriod.sectionId?.name ? ` · Section ${nextPeriod.sectionId.name}` : ""}
                   {nextPeriod.roomNumber ? ` · Room ${nextPeriod.roomNumber}` : ""}
                 </p>
-              </CardContent>
-            </Card>
+              </SpotlightCard>
+            </StaggerItem>
           )}
-        </div>
+        </StaggerGroup>
       )}
 
       {/* Main Split Workspace */}
-      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.35fr]">
+      <StaggerGroup className="grid gap-6 xl:grid-cols-[0.95fr_1.35fr]">
         {/* Left Rail: Timetable, Homework, Exams, Notifications */}
-        <div className="space-y-6">
+        <StaggerItem className="space-y-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-slate-950">Today’s Timetable</h2>
-                <p className="text-xs text-slate-500">Periods for {date}</p>
+                <h2 className="font-display text-base font-bold text-slate-950">Today’s Timetable</h2>
+                <p className="font-mono text-[11px] text-slate-500">Periods for {date}</p>
               </div>
-              <Link to="/portal-timetable" className="text-xs font-bold text-primary-700 hover:underline">
+              <Link to="/portal-timetable" className="font-mono text-[11px] font-bold text-primary-700 hover:underline">
                 Full week →
               </Link>
             </CardHeader>
@@ -362,10 +401,10 @@ export default function TeacherWorkspacePage() {
                     <div
                       key={item._id}
                       className={cn(
-                        "rounded-xl border p-3.5",
+                        "rounded-xl border p-3.5 transition",
                         item.workspaceState === "current"
-                          ? "border-primary-300 bg-primary-50/60"
-                          : "border-slate-200 bg-white",
+                          ? "border-cyan-400/50 bg-primary-50/60"
+                          : "border-slate-200/80 bg-white/80",
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -401,8 +440,8 @@ export default function TeacherWorkspacePage() {
                 <div className="flex items-center gap-2">
                   <GraduationCap className="h-4 w-4 text-primary-600" />
                   <div>
-                    <h2 className="text-base font-bold text-slate-950">Assigned Assessments</h2>
-                    <p className="text-xs text-slate-500">Exams scoped to your classes & subjects</p>
+                    <h2 className="font-display text-base font-bold text-slate-950">Assigned Assessments</h2>
+                    <p className="text-xs text-slate-500">Exams scoped to your classes &amp; subjects</p>
                   </div>
                 </div>
                 <Badge variant="info">{teacherExams.length}</Badge>
@@ -415,7 +454,7 @@ export default function TeacherWorkspacePage() {
                     {teacherExams.slice(0, 5).map((exam: any) => (
                       <div
                         key={exam._id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 px-3.5 py-2.5"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900">{exam.name}</p>
@@ -438,12 +477,12 @@ export default function TeacherWorkspacePage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-950">Homework Action List</h2>
+                <h2 className="font-display text-base font-bold text-slate-950">Homework Action List</h2>
                 <p className="text-xs text-slate-500">Due in the next 7 days</p>
               </div>
               <Link
                 to="/teacher-homework"
-                className="inline-flex items-center gap-1 text-xs font-bold text-primary-700 hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary-700 hover:underline"
               >
                 Manage <ExternalLink className="h-3.5 w-3.5" />
               </Link>
@@ -452,7 +491,7 @@ export default function TeacherWorkspacePage() {
               {data.homework.length ? (
                 <div className="space-y-2.5">
                   {data.homework.slice(0, 6).map((item: any) => (
-                    <div key={item._id} className="rounded-xl border border-slate-200 p-3.5">
+                    <div key={item._id} className="rounded-xl border border-slate-200/80 bg-white/75 p-3.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
@@ -477,12 +516,12 @@ export default function TeacherWorkspacePage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-950">Notices & Messages</h2>
+                <h2 className="font-display text-base font-bold text-slate-950">Notices &amp; Messages</h2>
                 <p className="text-xs text-slate-500">Latest in-app alerts</p>
               </div>
               <Link
                 to="/notifications"
-                className="inline-flex items-center gap-1 text-xs font-bold text-primary-700 hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary-700 hover:underline"
               >
                 View all <ExternalLink className="h-3.5 w-3.5" />
               </Link>
@@ -495,7 +534,7 @@ export default function TeacherWorkspacePage() {
                       key={item._id}
                       className={cn(
                         "rounded-xl border p-3.5",
-                        item.readAt ? "border-slate-200" : "border-primary-200 bg-primary-50/40",
+                        item.readAt ? "border-slate-200/80" : "border-cyan-400/40 bg-primary-50/40",
                       )}
                     >
                       <div className="flex items-start gap-2.5">
@@ -513,183 +552,185 @@ export default function TeacherWorkspacePage() {
               )}
             </CardContent>
           </Card>
-        </div>
+        </StaggerItem>
 
         {/* Right Panel: One-Tap Class Roll Call */}
-        <Card className="h-fit">
-          <CardHeader className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="text-base font-bold text-slate-950">Class Roll Call</h2>
-                <p className="text-xs text-slate-500">
-                  Classes assigned to you as class teacher · {date}
-                </p>
-              </div>
-              <div className="flex w-full gap-2 sm:w-auto">
-                <Select
-                  aria-label="Attendance class"
-                  value={selectedClass}
-                  onChange={(e) => {
-                    setSelectedClass(e.target.value);
-                    setSelectedSection("");
-                    saveMutation.reset();
-                  }}
-                  className="min-w-0 flex-1 sm:w-44"
-                >
-                  <option value="">Select class</option>
-                  {data.assignedClasses.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.displayName}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Attendance section"
-                  value={selectedSection}
-                  onChange={(e) => {
-                    setSelectedSection(e.target.value);
-                    saveMutation.reset();
-                  }}
-                  disabled={!selectedClass}
-                  className="min-w-0 flex-1 sm:w-32"
-                >
-                  <option value="">Section</option>
-                  {sections.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-
-            {selectedClass && selectedSection && students.length > 0 && (
-              <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                  <Badge variant="success">{draftSummary.present} Present</Badge>
-                  <Badge variant="danger">{draftSummary.absent} Absent</Badge>
-                  <Badge variant="warning">
-                    {draftSummary.late + draftSummary.halfDay + draftSummary.onLeave} Other
-                  </Badge>
+        <StaggerItem>
+          <Card className="h-fit">
+            <CardHeader className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-950">Class Roll Call</h2>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    Classes assigned to you as class teacher · {date}
+                  </p>
                 </div>
-                {!hasExistingAttendance && (
-                  <div className="flex flex-wrap gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => markAll("present")}>
-                      <UserCheck className="mr-1 h-3.5 w-3.5 text-emerald-600" />
-                      All Present
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => markAll("absent")}>
-                      <UserX className="mr-1 h-3.5 w-3.5 text-rose-600" />
-                      All Absent
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Select
+                    aria-label="Attendance class"
+                    value={selectedClass}
+                    onChange={(e) => {
+                      setSelectedClass(e.target.value);
+                      setSelectedSection("");
+                      saveMutation.reset();
+                    }}
+                    className="min-w-0 flex-1 sm:w-44"
+                  >
+                    <option value="">Select class</option>
+                    {data.assignedClasses.map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.displayName}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    aria-label="Attendance section"
+                    value={selectedSection}
+                    onChange={(e) => {
+                      setSelectedSection(e.target.value);
+                      saveMutation.reset();
+                    }}
+                    disabled={!selectedClass}
+                    className="min-w-0 flex-1 sm:w-32"
+                  >
+                    <option value="">Section</option>
+                    {sections.map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+
+              {selectedClass && selectedSection && students.length > 0 && (
+                <div className="flex flex-col gap-3 border-t border-slate-200/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <Badge variant="success">{draftSummary.present} Present</Badge>
+                    <Badge variant="danger">{draftSummary.absent} Absent</Badge>
+                    <Badge variant="warning">
+                      {draftSummary.late + draftSummary.halfDay + draftSummary.onLeave} Other
+                    </Badge>
+                  </div>
+                  {!hasExistingAttendance && (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => markAll("present")}>
+                        <UserCheck className="mr-1 h-3.5 w-3.5 text-emerald-600" />
+                        All Present
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => markAll("absent")}>
+                        <UserX className="mr-1 h-3.5 w-3.5 text-rose-600" />
+                        All Absent
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              {hasExistingAttendance && (
+                <div className="rounded-xl border border-amber-400/40 bg-amber-500/12 px-4 py-3 text-xs font-medium text-amber-800">
+                  Attendance has already been recorded for this class on {date}. Post-submission corrections require
+                  school management authorization.
+                </div>
+              )}
+
+              {selectedClass && selectedSection && students.length > 5 && (
+                <Input
+                  aria-label="Filter students"
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                  placeholder="Quick search student name or admission no..."
+                  leftIcon={<Search className="h-4 w-4" />}
+                />
+              )}
+
+              {!selectedClass || !selectedSection ? (
+                <p className="py-10 text-center text-sm text-slate-500">Choose a class and section to mark attendance.</p>
+              ) : students.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-500">No active students are assigned to this section.</p>
+              ) : (
+                <>
+                  <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80">
+                    {filteredStudents.map((student) => {
+                      const current = draft[student._id] ?? { status: "present" as AttendanceStatus, remark: "" };
+                      return (
+                        <div key={student._id} className="space-y-2.5 p-3.5">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-slate-900">
+                                {student.firstName} {student.lastName}
+                              </p>
+                              <p className="font-mono text-[11px] text-slate-500">{student.admissionNo}</p>
+                            </div>
+                            <div className="flex flex-wrap gap-1" role="group" aria-label={`Status for ${student.firstName}`}>
+                              {ATTENDANCE_STATUS_OPTIONS.map((opt) => {
+                                const active = current.status === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    disabled={hasExistingAttendance || saveMutation.isPending}
+                                    aria-pressed={active}
+                                    title={opt.label}
+                                    onClick={() =>
+                                      setDraft((prev) => ({
+                                        ...prev,
+                                        [student._id]: { ...current, status: opt.value },
+                                      }))
+                                    }
+                                    className={cn(
+                                      "inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-bold transition",
+                                      active
+                                        ? opt.activeClass
+                                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                                      hasExistingAttendance && "cursor-not-allowed opacity-70",
+                                    )}
+                                  >
+                                    {opt.short}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <Input
+                            aria-label={`Remark for ${student.firstName} ${student.lastName}`}
+                            value={current.remark}
+                            disabled={hasExistingAttendance || saveMutation.isPending}
+                            onChange={(e) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                [student._id]: { ...current, remark: e.target.value },
+                              }))
+                            }
+                            placeholder="Optional remark..."
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <span className="font-mono text-xs text-slate-500">
+                      {students.length} student(s) · {draftSummary.attendanceRate}% effective attendance
+                    </span>
+                    <Button
+                      onClick={() => saveMutation.mutate()}
+                      loading={saveMutation.isPending}
+                      disabled={hasExistingAttendance}
+                    >
+                      <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                      Mark Attendance
                     </Button>
                   </div>
-                )}
-              </div>
-            )}
-          </CardHeader>
-
-          <CardContent className="space-y-4">
-            {hasExistingAttendance && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-                Attendance has already been recorded for this class on {date}. Post-submission corrections require
-                school management authorization.
-              </div>
-            )}
-
-            {selectedClass && selectedSection && students.length > 5 && (
-              <Input
-                aria-label="Filter students"
-                value={studentSearch}
-                onChange={(e) => setStudentSearch(e.target.value)}
-                placeholder="Quick search student name or admission no..."
-                leftIcon={<Search className="h-4 w-4" />}
-              />
-            )}
-
-            {!selectedClass || !selectedSection ? (
-              <p className="py-10 text-center text-sm text-slate-500">Choose a class and section to mark attendance.</p>
-            ) : students.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">No active students are assigned to this section.</p>
-            ) : (
-              <>
-                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
-                  {filteredStudents.map((student) => {
-                    const current = draft[student._id] ?? { status: "present" as AttendanceStatus, remark: "" };
-                    return (
-                      <div key={student._id} className="space-y-2.5 p-3.5">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">
-                              {student.firstName} {student.lastName}
-                            </p>
-                            <p className="font-mono text-[11px] text-slate-500">{student.admissionNo}</p>
-                          </div>
-                          <div className="flex flex-wrap gap-1" role="group" aria-label={`Status for ${student.firstName}`}>
-                            {ATTENDANCE_STATUS_OPTIONS.map((opt) => {
-                              const active = current.status === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  disabled={hasExistingAttendance || saveMutation.isPending}
-                                  aria-pressed={active}
-                                  title={opt.label}
-                                  onClick={() =>
-                                    setDraft((prev) => ({
-                                      ...prev,
-                                      [student._id]: { ...current, status: opt.value },
-                                    }))
-                                  }
-                                  className={cn(
-                                    "inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-bold transition",
-                                    active
-                                      ? opt.activeClass
-                                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-                                    hasExistingAttendance && "cursor-not-allowed opacity-70",
-                                  )}
-                                >
-                                  {opt.short}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                        <Input
-                          aria-label={`Remark for ${student.firstName} ${student.lastName}`}
-                          value={current.remark}
-                          disabled={hasExistingAttendance || saveMutation.isPending}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              [student._id]: { ...current, remark: e.target.value },
-                            }))
-                          }
-                          placeholder="Optional remark..."
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-2">
-                  <span className="text-xs text-slate-500">
-                    {students.length} student(s) · {draftSummary.attendanceRate}% effective attendance
-                  </span>
-                  <Button
-                    onClick={() => saveMutation.mutate()}
-                    loading={saveMutation.isPending}
-                    disabled={hasExistingAttendance}
-                  >
-                    <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                    Mark Attendance
-                  </Button>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </StaggerItem>
+      </StaggerGroup>
     </div>
   );
 }
