@@ -34,7 +34,7 @@ describe("Shared Schemas", () => {
     });
 
     it("should reject missing required fields", () => {
-      const { firstName, ...invalid } = validStudent;
+      const { firstName: _firstName, ...invalid } = validStudent;
       const result = CreateStudentSchema.safeParse(invalid);
       expect(result.success).toBe(false);
     });
